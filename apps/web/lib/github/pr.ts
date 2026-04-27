@@ -1,8 +1,28 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+
 import { simpleGit } from "simple-git";
 
 import type { DocPatch } from "@gendocs/core";
 
 import type { InstallationOctokit } from "./app";
+
+/**
+ * Sensible defaults for repos that don't have a markdownlint config: we
+ * disable rules that LLM-generated prose routinely breaks (long lines,
+ * inline HTML, no top-level H1). Customers can override by committing
+ * their own `.gendocs/.markdownlint.json` — we never overwrite an
+ * existing file.
+ */
+const DEFAULT_MARKDOWNLINT_CONFIG = {
+  default: true,
+  MD013: false,
+  MD033: false,
+  MD036: false,
+  MD041: false,
+};
+
+const MARKDOWNLINT_REL_PATH = ".gendocs/.markdownlint.json";
 
 interface PushAndOpenPRArgs {
   repoPath: string;
@@ -44,11 +64,14 @@ export async function pushAndOpenPR(args: PushAndOpenPRArgs): Promise<{
     await git.checkout(branchName);
   });
 
-  // Stage exactly the paths the patch touched — nothing else. The runner
-  // may also have written `.gendocs/*` debug artifacts; we deliberately
-  // ignore those so they don't pollute the customer's repo.
-  const patchPaths = Array.from(new Set(patch.changes.map((c) => c.docPath)));
-  await git.add(patchPaths);
+  // Stage exactly the paths the patch touched plus the markdownlint
+  // config (only on first run — never overwrite an existing one). The
+  // runner may also have written `.gendocs/*` debug artifacts; we
+  // deliberately ignore those so they don't pollute the customer's repo.
+  const stagedPaths = new Set(patch.changes.map((c) => c.docPath));
+  const markdownlintAdded = await ensureMarkdownlintConfig(repoPath);
+  if (markdownlintAdded) stagedPaths.add(MARKDOWNLINT_REL_PATH);
+  await git.add(Array.from(stagedPaths));
   const status = await git.status();
   if (status.files.length === 0) {
     return { prUrl: "", prNumber: 0, created: false };
@@ -72,6 +95,7 @@ export async function pushAndOpenPR(args: PushAndOpenPRArgs): Promise<{
       owner,
       repo,
       pull_number: pr.number,
+      title: buildPRTitle(patch),
       body: buildPRBody(patch),
     });
     return { prUrl: pr.html_url, prNumber: pr.number, created: false };
@@ -131,4 +155,25 @@ function actionLabel(kind: "create" | "update" | "delete"): string {
 
 function escape(s: string): string {
   return s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+}
+
+/**
+ * Write `.gendocs/.markdownlint.json` if it's not already in the repo.
+ * Returns true if we wrote it (so the caller stages it for commit).
+ */
+async function ensureMarkdownlintConfig(repoPath: string): Promise<boolean> {
+  const abs = path.join(repoPath, MARKDOWNLINT_REL_PATH);
+  try {
+    await fs.access(abs);
+    return false;
+  } catch {
+    // File doesn't exist — write it.
+  }
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  await fs.writeFile(
+    abs,
+    JSON.stringify(DEFAULT_MARKDOWNLINT_CONFIG, null, 2) + "\n",
+    "utf8",
+  );
+  return true;
 }
