@@ -21,7 +21,7 @@ export default function SettingsPage() {
     <>
       <AppTopbar crumbs={[{ label: "Settings" }]} />
 
-      <main className="flex-1 px-8 pb-12 pt-20">
+      <main className="flex-1 px-4 pb-12 pt-20 sm:px-6 md:px-8">
         <div className="mx-auto max-w-3xl">
           <div className="mb-8">
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-foreground)]">
@@ -32,30 +32,32 @@ export default function SettingsPage() {
             </p>
           </div>
 
-          {/* Tabs */}
-          <div className="mb-8 flex gap-6 border-b border-[var(--color-border)]">
-            {TABS.map((t) => {
-              const isDanger = t === "Danger zone";
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTab(t)}
-                  className={cn(
-                    "-mb-px border-b-2 pb-2 text-sm font-medium transition-colors",
-                    tab === t
-                      ? isDanger
-                        ? "border-[var(--color-danger)] text-[var(--color-danger)]"
-                        : "border-[var(--color-accent)] text-[var(--color-foreground)]"
-                      : isDanger
-                        ? "border-transparent text-[var(--color-danger)]/70 hover:text-[var(--color-danger)]"
-                        : "border-transparent text-[var(--color-muted)] hover:text-[var(--color-foreground)]",
-                  )}
-                >
-                  {t}
-                </button>
-              );
-            })}
+          {/* Tabs (horizontal scroll on narrow screens) */}
+          <div className="mb-8 -mx-4 overflow-x-auto border-b border-[var(--color-border)] sm:mx-0">
+            <div className="flex min-w-max gap-6 px-4 sm:px-0">
+              {TABS.map((t) => {
+                const isDanger = t === "Danger zone";
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTab(t)}
+                    className={cn(
+                      "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-2 text-sm font-medium transition-colors",
+                      tab === t
+                        ? isDanger
+                          ? "border-[var(--color-danger)] text-[var(--color-danger)]"
+                          : "border-[var(--color-accent)] text-[var(--color-foreground)]"
+                        : isDanger
+                          ? "border-transparent text-[var(--color-danger)]/70 hover:text-[var(--color-danger)]"
+                          : "border-transparent text-[var(--color-muted)] hover:text-[var(--color-foreground)]",
+                    )}
+                  >
+                    {t}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {tab === "General" && <GeneralTab />}

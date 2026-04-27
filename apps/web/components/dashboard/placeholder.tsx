@@ -14,7 +14,7 @@ export function Placeholder({ title, description, icon: Icon, crumbs }: Placehol
   return (
     <>
       <AppTopbar crumbs={crumbs} />
-      <main className="flex flex-1 items-center justify-center px-8 pt-12">
+      <main className="flex flex-1 items-center justify-center px-4 pt-12 sm:px-6 md:px-8">
         <div className="flex max-w-md flex-col items-center text-center">
           <div className="mb-5 flex size-12 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]">
             <Icon className="size-5 text-[var(--color-muted)]" />

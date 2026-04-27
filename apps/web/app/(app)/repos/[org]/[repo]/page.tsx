@@ -45,24 +45,22 @@ export default async function RepoDetailPage({ params }: Props) {
         ]}
       />
 
-      <main className="flex-1 px-8 pb-12 pt-20">
+      <main className="flex-1 px-4 pb-12 pt-20 sm:px-6 md:px-8">
         <div className="mx-auto max-w-5xl">
-          <div className="mb-6 flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <h1 className="font-mono text-2xl font-semibold tracking-tight text-[var(--color-foreground)]">
-                {repoRow.fullName}
-              </h1>
-              <a
-                href={githubUrl}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="View on GitHub"
-                className="text-[var(--color-muted)] transition-colors hover:text-[var(--color-foreground)]"
-              >
-                <ExternalLink className="size-4" />
-              </a>
-              <StatusBadge status={status} className="ml-1" />
-            </div>
+          <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="min-w-0 break-all font-mono text-xl font-semibold tracking-tight text-[var(--color-foreground)] sm:text-2xl">
+              {repoRow.fullName}
+            </h1>
+            <a
+              href={githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="View on GitHub"
+              className="text-[var(--color-muted)] transition-colors hover:text-[var(--color-foreground)]"
+            >
+              <ExternalLink className="size-4" />
+            </a>
+            <StatusBadge status={status} />
           </div>
 
           <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -150,22 +148,22 @@ function JobRow({ job }: { job: Job }) {
           : "border-[var(--color-border)]",
       )}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           {icon}
-          <div className="flex flex-col gap-0.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
             <div className="text-sm text-[var(--color-foreground)]">
               <span className="font-medium capitalize">{job.kind}</span>
               {" · "}
               <span className="text-[var(--color-muted)]">{statusLabel(job.status)}</span>
             </div>
-            <div className="font-mono text-xs text-[var(--color-muted)]">
+            <div className="truncate font-mono text-xs text-[var(--color-muted)]">
               {job.fromSha ? `${shortSha(job.fromSha)} → ` : ""}
               {shortSha(job.toSha)}
             </div>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-1 text-xs">
+        <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
           <span className="text-[var(--color-muted)]">{timeAgo(job.startedAt)}</span>
           {job.prUrl && (
             <a

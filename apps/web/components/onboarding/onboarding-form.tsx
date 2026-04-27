@@ -250,14 +250,14 @@ function LanguageSegmented({
   onChange: (v: Language) => void;
 }) {
   return (
-    <div className="inline-flex rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] p-0.5">
+    <div className="flex flex-wrap gap-0.5 self-start rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] p-0.5">
       {LANGUAGE_OPTIONS.map((opt) => (
         <button
           key={opt.value}
           type="button"
           onClick={() => onChange(opt.value)}
           className={cn(
-            "rounded-[var(--radius-sm)] px-3 py-1 text-xs font-medium transition-colors",
+            "rounded-[var(--radius-sm)] px-2.5 py-1 text-xs font-medium transition-colors sm:px-3",
             value === opt.value
               ? "bg-[var(--color-surface-elevated)] text-[var(--color-foreground)]"
               : "text-[var(--color-muted)] hover:text-[var(--color-foreground)]",
