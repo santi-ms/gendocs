@@ -279,6 +279,133 @@ export async function listReposByUser(userId: number): Promise<RepoWithLatestJob
     });
 }
 
+export interface ActivityRow {
+  job: typeof jobs.$inferSelect;
+  repoFullName: string;
+  org: string;
+  name: string;
+}
+
+/**
+ * Cross-repo job feed for /activity. Jobs the caller owns, newest first.
+ */
+export async function listRecentJobsForUser(
+  userId: number,
+  limit = 50,
+): Promise<ActivityRow[]> {
+  const db = getDb();
+  const rows = await db
+    .select({ job: jobs, repoFullName: repos.fullName })
+    .from(jobs)
+    .innerJoin(repos, eq(jobs.repoId, repos.id))
+    .innerJoin(installations, eq(repos.installationId, installations.id))
+    .where(eq(installations.userId, userId))
+    .orderBy(desc(jobs.id))
+    .limit(limit);
+  return rows.map((r) => {
+    const [org, name] = r.repoFullName.split("/") as [string, string];
+    return { job: r.job, repoFullName: r.repoFullName, org, name };
+  });
+}
+
+export interface UsageBreakdown {
+  repoFullName: string;
+  jobs: number;
+  tokens: number;
+  cost: number;
+  lastRunAt: Date | null;
+  lastRunStatus: JobStatus | null;
+}
+
+export interface UsageDaily {
+  date: string; // YYYY-MM-DD
+  tokens: number;
+}
+
+export interface UsageSnapshot {
+  totals: {
+    jobs: number;
+    succeededJobs: number;
+    failedJobs: number;
+    tokens: number;
+    cost: number;
+  };
+  daily: UsageDaily[];
+  breakdown: UsageBreakdown[];
+}
+
+/**
+ * Aggregate /usage data for the last `days` days, scoped to one user.
+ * Single round-trip; we group in JS because the dataset is small.
+ */
+export async function getUsageForUser(
+  userId: number,
+  days = 30,
+): Promise<UsageSnapshot> {
+  const db = getDb();
+  const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
+  const rows = await db
+    .select({ job: jobs, repoFullName: repos.fullName })
+    .from(jobs)
+    .innerJoin(repos, eq(jobs.repoId, repos.id))
+    .innerJoin(installations, eq(repos.installationId, installations.id))
+    .where(eq(installations.userId, userId));
+
+  const inWindow = rows.filter((r) => r.job.startedAt.getTime() >= sinceMs);
+
+  const totals = {
+    jobs: inWindow.length,
+    succeededJobs: 0,
+    failedJobs: 0,
+    tokens: 0,
+    cost: 0,
+  };
+
+  const dailyMap = new Map<string, number>();
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+    dailyMap.set(d.toISOString().slice(0, 10), 0);
+  }
+
+  const breakdownMap = new Map<string, UsageBreakdown>();
+
+  for (const r of inWindow) {
+    const j = r.job;
+    if (j.status === "succeeded") totals.succeededJobs++;
+    if (j.status === "failed") totals.failedJobs++;
+    totals.tokens += j.tokensUsed ?? 0;
+    totals.cost += j.costUsd ?? 0;
+
+    const day = j.startedAt.toISOString().slice(0, 10);
+    if (dailyMap.has(day)) {
+      dailyMap.set(day, dailyMap.get(day)! + (j.tokensUsed ?? 0));
+    }
+
+    const cur = breakdownMap.get(r.repoFullName) ?? {
+      repoFullName: r.repoFullName,
+      jobs: 0,
+      tokens: 0,
+      cost: 0,
+      lastRunAt: null,
+      lastRunStatus: null,
+    };
+    cur.jobs++;
+    cur.tokens += j.tokensUsed ?? 0;
+    cur.cost += j.costUsd ?? 0;
+    if (!cur.lastRunAt || j.startedAt > cur.lastRunAt) {
+      cur.lastRunAt = j.startedAt;
+      cur.lastRunStatus = j.status;
+    }
+    breakdownMap.set(r.repoFullName, cur);
+  }
+
+  return {
+    totals,
+    daily: Array.from(dailyMap.entries()).map(([date, tokens]) => ({ date, tokens })),
+    breakdown: Array.from(breakdownMap.values()).sort((a, b) => b.tokens - a.tokens),
+  };
+}
+
 /**
  * Repo + jobs for the detail page, scoped to an owner. Returns null when
  * the repo doesn't exist OR isn't owned by `userId` — callers should
