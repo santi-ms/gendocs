@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Activity, FolderGit2, Gauge, LogOut, X } from "lucide-react";
+import { Activity, FolderGit2, Gauge, LogOut, Settings, X } from "lucide-react";
 
 import { LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -15,13 +15,11 @@ interface NavItem {
   icon: typeof FolderGit2;
 }
 
-// Settings is intentionally absent until it persists to the DB. The page
-// itself still exists for direct URLs but is gated by a "coming soon"
-// banner.
 const NAV: NavItem[] = [
   { href: "/repos", label: "Repos", icon: FolderGit2 },
   { href: "/activity", label: "Activity", icon: Activity },
   { href: "/usage", label: "Usage", icon: Gauge },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 interface SidebarUser {
@@ -106,7 +104,7 @@ export function AppSidebar({
                   "relative flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm transition-colors",
                   isActive
                     ? "bg-[var(--color-surface-elevated)] text-[var(--color-foreground)]"
-                    : "text-[var(--color-muted)] hover:bg-[var(--color-surface-elevated)]/60 hover:text-[var(--color-foreground)]",
+                    : "hover:bg-[var(--color-surface-elevated)]/60 text-[var(--color-muted)] hover:text-[var(--color-foreground)]",
                 )}
               >
                 {isActive && (
@@ -125,7 +123,7 @@ export function AppSidebar({
             type="button"
             onClick={() => setProfileOpen((v) => !v)}
             aria-expanded={profileOpen}
-            className="flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-elevated)]/60"
+            className="hover:bg-[var(--color-surface-elevated)]/60 flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm text-[var(--color-foreground)] transition-colors"
           >
             <Avatar user={user} />
             <span className="min-w-0 flex-1 truncate font-mono text-xs text-[var(--color-muted)]">
@@ -136,7 +134,7 @@ export function AppSidebar({
             <form action="/api/auth/logout" method="post" className="mt-1">
               <button
                 type="submit"
-                className="flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)]/60 hover:text-[var(--color-foreground)]"
+                className="hover:bg-[var(--color-surface-elevated)]/60 flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--color-muted)] transition-colors hover:text-[var(--color-foreground)]"
               >
                 <LogOut className="size-4" />
                 Sign out
