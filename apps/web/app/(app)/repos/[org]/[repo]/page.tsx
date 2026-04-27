@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import Link from "next/link";
+import type { Route } from "next";
 import {
   AlertCircle,
   CheckCircle2,
@@ -9,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { AppTopbar } from "@/components/app-shell/app-topbar";
+import { RunNowButton } from "@/components/dashboard/run-now-button";
 import { StatusBadge, type RepoUiStatus } from "@/components/dashboard/status-badge";
 import { requireUser } from "@/lib/auth";
 import { findRepoWithJobsForUser } from "@/lib/db/repository";
@@ -28,6 +31,8 @@ export default async function RepoDetailPage({ params }: Props) {
   const fullName = `${org}/${repo}`;
   const data = await findRepoWithJobsForUser(fullName, user.id);
   if (!data) notFound();
+  const detailHrefFor = (jobId: number): Route =>
+    `/repos/${org}/${repo}/jobs/${jobId}` as Route;
 
   const { repo: repoRow, jobs } = data;
   const latest = jobs[0] ?? null;
@@ -47,20 +52,26 @@ export default async function RepoDetailPage({ params }: Props) {
 
       <main className="flex-1 px-4 pb-12 pt-20 sm:px-6 md:px-8">
         <div className="mx-auto max-w-5xl">
-          <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="min-w-0 break-all font-mono text-xl font-semibold tracking-tight text-[var(--color-foreground)] sm:text-2xl">
-              {repoRow.fullName}
-            </h1>
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="View on GitHub"
-              className="text-[var(--color-muted)] transition-colors hover:text-[var(--color-foreground)]"
-            >
-              <ExternalLink className="size-4" />
-            </a>
-            <StatusBadge status={status} />
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="min-w-0 break-all font-mono text-xl font-semibold tracking-tight text-[var(--color-foreground)] sm:text-2xl">
+                {repoRow.fullName}
+              </h1>
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="View on GitHub"
+                className="text-[var(--color-muted)] transition-colors hover:text-[var(--color-foreground)]"
+              >
+                <ExternalLink className="size-4" />
+              </a>
+              <StatusBadge status={status} />
+            </div>
+            <RunNowButton
+              repoFullName={repoRow.fullName}
+              alreadyRunning={latest?.status === "running" || latest?.status === "queued"}
+            />
           </div>
 
           <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -110,7 +121,7 @@ export default async function RepoDetailPage({ params }: Props) {
           ) : (
             <ul className="flex flex-col gap-3">
               {jobs.map((job) => (
-                <JobRow key={job.id} job={job} />
+                <JobRow key={job.id} job={job} detailHref={detailHrefFor(job.id)} />
               ))}
             </ul>
           )}
@@ -131,7 +142,7 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function JobRow({ job }: { job: Job }) {
+function JobRow({ job, detailHref }: { job: Job; detailHref: Route }) {
   const icon = jobIcon(job.status);
   const tone = jobTone(job.status);
   const errorMessage =
@@ -142,14 +153,17 @@ function JobRow({ job }: { job: Job }) {
   return (
     <li
       className={cn(
-        "rounded-[var(--radius-md)] border bg-[var(--color-surface)] p-4",
+        "rounded-[var(--radius-md)] border bg-[var(--color-surface)] p-4 transition-colors hover:bg-[var(--color-surface-elevated)]/40",
         tone === "danger"
           ? "border-[var(--color-danger)]/30"
           : "border-[var(--color-border)]",
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
+        <Link
+          href={detailHref}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
           {icon}
           <div className="flex min-w-0 flex-col gap-0.5">
             <div className="text-sm text-[var(--color-foreground)]">
@@ -162,7 +176,7 @@ function JobRow({ job }: { job: Job }) {
               {shortSha(job.toSha)}
             </div>
           </div>
-        </div>
+        </Link>
         <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
           <span className="text-[var(--color-muted)]">{timeAgo(job.startedAt)}</span>
           {job.prUrl && (

@@ -46,7 +46,7 @@ export default async function ActivityPage() {
                   key={job.id}
                   job={job}
                   repoFullName={repoFullName}
-                  detailHref={`/repos/${org}/${name}` as Route}
+                  jobHref={`/repos/${org}/${name}/jobs/${job.id}` as Route}
                 />
               ))}
             </ul>
@@ -76,11 +76,11 @@ function EmptyState() {
 function ActivityRow({
   job,
   repoFullName,
-  detailHref,
+  jobHref,
 }: {
   job: Job;
   repoFullName: string;
-  detailHref: Route;
+  jobHref: Route;
 }) {
   const errorMessage =
     job.error && typeof job.error === "object" && "message" in job.error
@@ -98,15 +98,12 @@ function ActivityRow({
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
+        <Link href={jobHref} className="flex min-w-0 flex-1 items-start gap-3 text-left">
           {jobIcon(job.status)}
           <div className="flex min-w-0 flex-col gap-0.5">
-            <Link
-              href={detailHref}
-              className="truncate font-mono text-sm text-[var(--color-foreground)] transition-colors hover:text-[var(--color-accent)]"
-            >
+            <span className="truncate font-mono text-sm text-[var(--color-foreground)]">
               {repoFullName}
-            </Link>
+            </span>
             <div className="text-xs text-[var(--color-muted)]">
               <span className="font-medium capitalize text-[var(--color-foreground)]">
                 {job.kind}
@@ -124,7 +121,7 @@ function ActivityRow({
               )}
             </div>
           </div>
-        </div>
+        </Link>
         <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
           <span className="text-[var(--color-muted)]">{timeAgo(job.startedAt)}</span>
           {job.prUrl && (
