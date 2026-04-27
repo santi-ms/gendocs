@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
-import { Activity, FolderGit2, Gauge, Settings, UserRound, X } from "lucide-react";
+import { useState } from "react";
+import { Activity, FolderGit2, Gauge, LogOut, Settings, X } from "lucide-react";
 
 import { LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -21,21 +22,27 @@ const NAV: NavItem[] = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
+interface SidebarUser {
+  login: string;
+  avatarUrl: string | null;
+}
+
 /**
  * Sidebar. On >=md, fixed at left:0 with no backdrop. On <md, slides in
  * from the left as a drawer when `mobileOpen` is true; tapping the
  * backdrop closes it via `onClose`.
  */
 export function AppSidebar({
-  workspace,
+  user,
   mobileOpen,
   onClose,
 }: {
-  workspace: { name: string; tier: string };
+  user: SidebarUser;
   mobileOpen: boolean;
   onClose: () => void;
 }) {
   const pathname = usePathname();
+  const [profileOpen, setProfileOpen] = useState(false);
 
   return (
     <>
@@ -58,17 +65,17 @@ export function AppSidebar({
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        {/* Workspace + close (close visible only on mobile) */}
+        {/* Brand + close (close visible only on mobile) */}
         <div className="mb-6 flex items-center gap-3 px-4">
           <div className="flex size-8 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)]">
             <LogoMark size={16} className="text-[var(--color-foreground)]" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold text-[var(--color-foreground)]">
-              {workspace.name}
+              Gendocs
             </div>
             <div className="truncate text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
-              {workspace.tier}
+              Beta
             </div>
           </div>
           <button
@@ -110,17 +117,52 @@ export function AppSidebar({
           })}
         </nav>
 
-        {/* Profile */}
+        {/* Profile + sign out */}
         <div className="mt-auto border-t border-[var(--color-border)] px-2 pt-3">
           <button
             type="button"
-            className="flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)]/60 hover:text-[var(--color-foreground)]"
+            onClick={() => setProfileOpen((v) => !v)}
+            aria-expanded={profileOpen}
+            className="flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-elevated)]/60"
           >
-            <UserRound className="size-4" />
-            Profile
+            <Avatar user={user} />
+            <span className="min-w-0 flex-1 truncate font-mono text-xs text-[var(--color-muted)]">
+              {user.login}
+            </span>
           </button>
+          {profileOpen && (
+            <form action="/api/auth/logout" method="post" className="mt-1">
+              <button
+                type="submit"
+                className="flex w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)]/60 hover:text-[var(--color-foreground)]"
+              >
+                <LogOut className="size-4" />
+                Sign out
+              </button>
+            </form>
+          )}
         </div>
       </aside>
     </>
+  );
+}
+
+function Avatar({ user }: { user: SidebarUser }) {
+  if (user.avatarUrl) {
+    // eslint-disable-next-line @next/next/no-img-element -- GitHub avatar URL, no need to optimize
+    return (
+      <img
+        src={user.avatarUrl}
+        alt=""
+        width={24}
+        height={24}
+        className="size-6 shrink-0 rounded-full border border-[var(--color-border)] object-cover"
+      />
+    );
+  }
+  return (
+    <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-elevated)] text-[10px] font-semibold uppercase text-[var(--color-foreground)]">
+      {user.login.slice(0, 1)}
+    </span>
   );
 }

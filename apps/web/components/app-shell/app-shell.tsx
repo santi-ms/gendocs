@@ -21,9 +21,9 @@ export function useSidebarToggle(): SidebarToggle {
   return useContext(Ctx) ?? { open: false, setOpen: () => undefined };
 }
 
-interface Workspace {
-  name: string;
-  tier: string;
+interface AppShellUser {
+  login: string;
+  avatarUrl: string | null;
 }
 
 /**
@@ -32,10 +32,10 @@ interface Workspace {
  * mobile menu doesn't leave it covering the content.
  */
 export function AppShell({
-  workspace,
+  user,
   children,
 }: {
-  workspace: Workspace;
+  user: AppShellUser;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -49,7 +49,7 @@ export function AppShell({
     <Ctx.Provider value={{ open, setOpen }}>
       <div className="flex min-h-screen bg-[var(--color-background)]">
         <AppSidebar
-          workspace={workspace}
+          user={user}
           mobileOpen={open}
           onClose={() => setOpen(false)}
         />
