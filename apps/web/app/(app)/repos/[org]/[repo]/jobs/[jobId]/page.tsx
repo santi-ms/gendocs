@@ -37,12 +37,12 @@ export default async function JobDetailPage({ params }: Props) {
         ]}
       />
 
-      <main className="flex-1 px-8 pb-12 pt-20">
+      <main className="flex-1 px-4 pb-12 pt-20 sm:px-6 md:px-8">
         <div className="mx-auto max-w-6xl">
           {/* Header */}
           <header className="mb-8">
-            <div className="flex items-center gap-3">
-              <h1 className="font-mono text-2xl font-semibold tracking-tight text-[var(--color-foreground)]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="font-mono text-xl font-semibold tracking-tight text-[var(--color-foreground)] sm:text-2xl">
                 Job {job.id}
               </h1>
               <span className="inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-2 py-1">
@@ -52,7 +52,7 @@ export default async function JobDetailPage({ params }: Props) {
                 </span>
               </span>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-5 font-mono text-xs text-[var(--color-muted)]">
+            <div className="mt-3 flex flex-col gap-1.5 font-mono text-xs text-[var(--color-muted)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-1">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays className="size-3.5" />
                 {job.startedAt}
