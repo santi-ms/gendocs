@@ -1,7 +1,20 @@
 import { cn } from "@/lib/utils";
-import type { RepoStatus } from "@/lib/mock-data";
 
-const STATUS_COPY: Record<RepoStatus, { label: string; dotClass: string; textClass?: string }> = {
+/**
+ * Coarse-grained UI status. Real DB job statuses (queued/running/succeeded/
+ * failed/skipped) collapse into one of these for the dashboard:
+ *   running          → generating
+ *   succeeded/skipped→ active
+ *   failed           → error
+ *   no jobs yet      → pending
+ *   repo disconnected→ paused
+ */
+export type RepoUiStatus = "active" | "generating" | "error" | "pending" | "paused";
+
+const STATUS_COPY: Record<
+  RepoUiStatus,
+  { label: string; dotClass: string; textClass?: string }
+> = {
   active: {
     label: "Active",
     dotClass: "bg-[var(--color-accent)] shadow-[0_0_8px_rgba(34,197,94,0.45)]",
@@ -15,13 +28,23 @@ const STATUS_COPY: Record<RepoStatus, { label: string; dotClass: string; textCla
     dotClass: "bg-[var(--color-danger)]",
     textClass: "text-[var(--color-danger)]",
   },
+  pending: {
+    label: "Pending",
+    dotClass: "bg-[var(--color-muted-strong)]",
+  },
   paused: {
     label: "Paused",
     dotClass: "bg-[var(--color-muted-strong)]",
   },
 };
 
-export function StatusBadge({ status, className }: { status: RepoStatus; className?: string }) {
+export function StatusBadge({
+  status,
+  className,
+}: {
+  status: RepoUiStatus;
+  className?: string;
+}) {
   const copy = STATUS_COPY[status];
   return (
     <span className={cn("inline-flex items-center gap-2 text-xs", className)}>

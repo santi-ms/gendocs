@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { getDb } from "./client";
 import {
@@ -102,6 +102,78 @@ export async function listReposByInstallation(installationId: number) {
     .select()
     .from(repos)
     .where(and(eq(repos.installationId, installationId), isNull(repos.disconnectedAt)));
+}
+
+/**
+ * Repo + the most recent job attached to it. Drives the /repos table:
+ * status comes from the latest job's status, "last PR" from the latest
+ * succeeded job, "last sync" from the latest job's `to_sha`.
+ *
+ * Implementation: one round-trip — pull all active repos, then a single
+ * grouped query for each repo's max(job.id). Two queries total regardless
+ * of repo count, fine for the dashboard sizes we expect.
+ */
+export interface RepoWithLatestJob {
+  repo: typeof repos.$inferSelect;
+  latestJob: typeof jobs.$inferSelect | null;
+  latestSucceededJob: typeof jobs.$inferSelect | null;
+}
+
+export async function listAllReposWithLatestJob(): Promise<RepoWithLatestJob[]> {
+  const db = getDb();
+  const repoRows = await db
+    .select()
+    .from(repos)
+    .where(isNull(repos.disconnectedAt));
+  if (repoRows.length === 0) return [];
+
+  const repoIds = repoRows.map((r) => r.id);
+  const allJobs = await db
+    .select()
+    .from(jobs)
+    .where(inArray(jobs.repoId, repoIds));
+
+  const latestByRepo = new Map<number, typeof jobs.$inferSelect>();
+  const latestSucceededByRepo = new Map<number, typeof jobs.$inferSelect>();
+  for (const j of allJobs) {
+    const cur = latestByRepo.get(j.repoId);
+    if (!cur || j.id > cur.id) latestByRepo.set(j.repoId, j);
+    if (j.status === "succeeded") {
+      const curS = latestSucceededByRepo.get(j.repoId);
+      if (!curS || j.id > curS.id) latestSucceededByRepo.set(j.repoId, j);
+    }
+  }
+
+  return repoRows
+    .map((r) => ({
+      repo: r,
+      latestJob: latestByRepo.get(r.id) ?? null,
+      latestSucceededJob: latestSucceededByRepo.get(r.id) ?? null,
+    }))
+    .sort((a, b) => {
+      const ax = a.latestJob?.startedAt?.getTime() ?? a.repo.connectedAt.getTime();
+      const bx = b.latestJob?.startedAt?.getTime() ?? b.repo.connectedAt.getTime();
+      return bx - ax;
+    });
+}
+
+export async function findRepoWithJobs(fullName: string, jobLimit = 30) {
+  const db = getDb();
+  const [repo] = await db
+    .select()
+    .from(repos)
+    .where(eq(repos.fullName, fullName))
+    .limit(1);
+  if (!repo) return null;
+
+  const jobRows = await db
+    .select()
+    .from(jobs)
+    .where(eq(jobs.repoId, repo.id))
+    .orderBy(desc(jobs.id))
+    .limit(jobLimit);
+
+  return { repo, jobs: jobRows };
 }
 
 export async function setRepoLanguage(repoId: number, language: RepoLanguage) {
