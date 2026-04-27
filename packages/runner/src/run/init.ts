@@ -9,7 +9,7 @@ import { runIndex } from "../steps/index";
 import { buildInitPlan } from "../steps/plan";
 import { runWrite } from "../steps/write";
 import type { RunResult } from "./types";
-import type { DocChange, GendocsConfig } from "@gendocs/core";
+import type { DocChange, DocLanguage, GendocsConfig } from "@gendocs/core";
 
 export interface RunInitOptions {
   repoPath: string;
@@ -18,6 +18,12 @@ export interface RunInitOptions {
   forceMock?: boolean;
   dryRun?: boolean;
   persistArtifacts?: boolean;
+  /**
+   * Override the doc language regardless of what the repo's
+   * `gendocs.config.json` says. SaaS layer passes the resolved value from
+   * the `repos.language` row (the user's choice in onboarding).
+   */
+  languageOverride?: Exclude<DocLanguage, "auto">;
 }
 
 export async function runInit(opts: RunInitOptions): Promise<RunResult> {
@@ -29,7 +35,11 @@ export async function runInit(opts: RunInitOptions): Promise<RunResult> {
   logger.emit({ step: "queued", status: "started", message: `init ${opts.repoPath}` });
 
   const { absolutePath, headSha } = await runClone(opts.repoPath, logger);
-  const { config, inferred } = await loadConfig(absolutePath);
+  const loaded = await loadConfig(absolutePath);
+  const inferred = loaded.inferred;
+  const config: GendocsConfig = opts.languageOverride
+    ? { ...loaded.config, language: opts.languageOverride }
+    : loaded.config;
   if (inferred) {
     logger.progress(
       "indexing",

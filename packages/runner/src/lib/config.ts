@@ -14,7 +14,7 @@ const ConfigSchema = z.object({
   }),
   include: z.array(z.string()).default(DEFAULT_CONFIG.include),
   exclude: z.array(z.string()).default(DEFAULT_CONFIG.exclude),
-  language: z.enum(["en", "es"]).default(DEFAULT_CONFIG.language),
+  language: z.enum(["auto", "en", "es", "pt"]).default(DEFAULT_CONFIG.language),
   pr: z.object({
     strategy: z.enum(["rolling", "per-merge"]),
     branchName: z.string().optional(),

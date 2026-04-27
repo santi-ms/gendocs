@@ -39,6 +39,9 @@ export const installations = pgTable(
  * A repo connected to gendocs through a given installation. Many repos per
  * installation when the user grants access to multiple.
  */
+export const repoLanguages = ["auto", "en", "es", "pt"] as const;
+export type RepoLanguage = (typeof repoLanguages)[number];
+
 export const repos = pgTable(
   "repos",
   {
@@ -49,6 +52,11 @@ export const repos = pgTable(
     /** "santi-ms/DocuLex" */
     fullName: text("full_name").notNull(),
     defaultBranch: text("default_branch").notNull().default("main"),
+    /**
+     * Doc output language. `auto` = detect from README on first run.
+     * Resolved to a concrete value (`en`/`es`/`pt`) once detected.
+     */
+    language: text("language", { enum: repoLanguages }).notNull().default("auto"),
     /** Set when the user removes access to this repo. NULL while active. */
     disconnectedAt: timestamp("disconnected_at"),
     connectedAt: timestamp("connected_at").notNull().defaultNow(),

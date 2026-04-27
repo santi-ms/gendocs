@@ -4,7 +4,12 @@
  */
 
 export type DocStyle = "concise" | "detailed";
-export type DocLanguage = "en" | "es";
+/**
+ * `auto` = detect from the repo's README on first run; the SaaS layer
+ * resolves it to a concrete value before invoking the runner. Concrete
+ * values are persisted on the repo row so subsequent runs skip detection.
+ */
+export type DocLanguage = "auto" | "en" | "es" | "pt";
 export type PrStrategy = "rolling" | "per-merge";
 export type ModelProvider = "anthropic";
 
