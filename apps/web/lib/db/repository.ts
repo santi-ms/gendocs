@@ -39,10 +39,21 @@ export async function upsertInstallation(args: {
 
 export async function markInstallationUninstalled(githubInstallationId: number) {
   const db = getDb();
-  await db
+  const now = new Date();
+  const [inst] = await db
     .update(installations)
-    .set({ uninstalledAt: new Date() })
-    .where(eq(installations.githubInstallationId, githubInstallationId));
+    .set({ uninstalledAt: now })
+    .where(eq(installations.githubInstallationId, githubInstallationId))
+    .returning();
+  // Cascade: disconnect every repo owned by this install so it stops
+  // showing in the dashboard. Skip already-disconnected rows so we don't
+  // overwrite their original disconnect timestamp.
+  if (inst) {
+    await db
+      .update(repos)
+      .set({ disconnectedAt: now })
+      .where(and(eq(repos.installationId, inst.id), isNull(repos.disconnectedAt)));
+  }
 }
 
 export async function findInstallationByGithubId(githubInstallationId: number) {
