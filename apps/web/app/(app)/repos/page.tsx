@@ -6,7 +6,10 @@ import { AppTopbar } from "@/components/app-shell/app-topbar";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type RepoUiStatus } from "@/components/dashboard/status-badge";
 import { requireUser } from "@/lib/auth";
-import { listReposByUser } from "@/lib/db/repository";
+import {
+  claimOrphanInstallsForUser,
+  listReposByUser,
+} from "@/lib/db/repository";
 import { type Job } from "@/lib/db/schema";
 import { formatCost, shortSha, timeAgo } from "@/lib/format";
 
@@ -14,7 +17,17 @@ export const dynamic = "force-dynamic";
 
 export default async function ReposPage() {
   const user = await requireUser();
-  const rows = await listReposByUser(user.id);
+  let rows = await listReposByUser(user.id);
+  // Fallback claim for sessions that predate the auto-claim on login —
+  // also covers the case where the user installed the App in another
+  // browser tab and never went through the onboarding redirect.
+  if (rows.length === 0) {
+    const claimed = await claimOrphanInstallsForUser({
+      userId: user.id,
+      login: user.login,
+    });
+    if (claimed > 0) rows = await listReposByUser(user.id);
+  }
   const installSlug = process.env.GITHUB_APP_SLUG ?? "gendocs-dev-santi-ms";
   const installUrl = `https://github.com/apps/${installSlug}/installations/new`;
 

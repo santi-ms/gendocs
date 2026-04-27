@@ -7,7 +7,10 @@ import {
 } from "@/lib/auth/session";
 import { verifyState } from "@/lib/auth/state";
 import { getAppUrl, getCallbackUrl } from "@/lib/auth/urls";
-import { upsertUserByGithub } from "@/lib/db/repository";
+import {
+  claimOrphanInstallsForUser,
+  upsertUserByGithub,
+} from "@/lib/db/repository";
 
 /**
  * GET /api/auth/callback?code=...&state=...[&installation_id=...]
@@ -64,6 +67,9 @@ export async function GET(req: Request) {
     login: ghUser.login,
     avatarUrl: ghUser.avatarUrl,
   });
+  // Sweep up any pre-auth installs whose accountLogin matches this user's
+  // GitHub login. Cheap and idempotent.
+  await claimOrphanInstallsForUser({ userId: user.id, login: user.login });
   await startSessionForUser(user.id);
 
   // If the user just installed the App in the same flow, route through
