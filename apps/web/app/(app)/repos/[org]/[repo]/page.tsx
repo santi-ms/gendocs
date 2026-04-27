@@ -1,119 +1,253 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import type { Route } from "next";
-import { ExternalLink, Pause, RefreshCw } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ExternalLink,
+  GitBranch,
+  Loader2,
+  MinusCircle,
+} from "lucide-react";
 
 import { AppTopbar } from "@/components/app-shell/app-topbar";
-import { JobCard } from "@/components/dashboard/job-card";
-import { StatusBadge } from "@/components/dashboard/status-badge";
-import { Button } from "@/components/ui/button";
-import { REPOS, REPO_JOBS } from "@/lib/mock-data";
+import { StatusBadge, type RepoUiStatus } from "@/components/dashboard/status-badge";
+import { findRepoWithJobs } from "@/lib/db/repository";
+import { type Job, type JobStatus } from "@/lib/db/schema";
+import { formatCost, formatTokens, shortSha, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ org: string; repo: string }>;
 }
 
-const TABS = ["Activity", "Pull Requests", "Configuration", "Logs"] as const;
-type Tab = (typeof TABS)[number];
-
 export default async function RepoDetailPage({ params }: Props) {
   const { org, repo } = await params;
-  const slug = `${org}/${repo}`;
-  const repoData = REPOS.find((r) => r.slug === slug);
-  if (!repoData) notFound();
+  const fullName = `${org}/${repo}`;
+  const data = await findRepoWithJobs(fullName);
+  if (!data) notFound();
 
-  const jobs = REPO_JOBS[slug] ?? [];
-  const activeTab: Tab = "Activity";
+  const { repo: repoRow, jobs } = data;
+  const latest = jobs[0] ?? null;
+  const latestSucceeded = jobs.find((j) => j.status === "succeeded") ?? null;
+  const githubUrl = `https://github.com/${repoRow.fullName}`;
+  const status = uiStatusFor(latest);
+  const languageLabel = languageDisplay(repoRow.language);
 
   return (
     <>
       <AppTopbar
         crumbs={[
           { label: "Repos", href: "/repos" },
-          { label: slug, mono: true },
+          { label: repoRow.fullName, mono: true },
         ]}
       />
 
       <main className="flex-1 px-8 pb-12 pt-20">
         <div className="mx-auto max-w-5xl">
-          {/* Header */}
           <div className="mb-6 flex items-start justify-between gap-4">
             <div className="flex items-center gap-3">
               <h1 className="font-mono text-2xl font-semibold tracking-tight text-[var(--color-foreground)]">
-                {slug}
+                {repoRow.fullName}
               </h1>
-              <Link
-                href="https://github.com"
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noreferrer"
                 aria-label="View on GitHub"
                 className="text-[var(--color-muted)] transition-colors hover:text-[var(--color-foreground)]"
               >
                 <ExternalLink className="size-4" />
-              </Link>
-              <StatusBadge status={repoData.status} className="ml-1" />
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="secondary" size="sm">
-                <Pause className="size-3.5" />
-                Pause
-              </Button>
-              <Button variant="light" size="sm">
-                <RefreshCw className="size-3.5" />
-                Regenerate all
-              </Button>
+              </a>
+              <StatusBadge status={status} className="ml-1" />
             </div>
           </div>
 
-          {/* Tabs */}
-          <div className="mb-8 flex gap-6 border-b border-[var(--color-border)]">
-            {TABS.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                className={cn(
-                  "-mb-px border-b-2 pb-2 text-[11px] font-medium uppercase tracking-wider transition-colors",
-                  tab === activeTab
-                    ? "border-[var(--color-accent)] text-[var(--color-foreground)]"
-                    : "border-transparent text-[var(--color-muted)] hover:text-[var(--color-foreground)]",
-                )}
-              >
-                {tab}
-              </button>
-            ))}
+          <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat
+              label="Default branch"
+              value={
+                <span className="inline-flex items-center gap-1.5 font-mono">
+                  <GitBranch className="size-3.5" />
+                  {repoRow.defaultBranch}
+                </span>
+              }
+            />
+            <Stat label="Language" value={languageLabel} />
+            <Stat
+              label="Last PR"
+              value={
+                latestSucceeded?.prUrl ? (
+                  <a
+                    href={latestSucceeded.prUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--color-foreground)]"
+                  >
+                    #{latestSucceeded.prNumber}
+                    <ExternalLink className="size-3" />
+                  </a>
+                ) : (
+                  "—"
+                )
+              }
+            />
+            <Stat
+              label="Connected"
+              value={timeAgo(repoRow.connectedAt)}
+            />
           </div>
 
-          {/* Activity tab */}
-          {activeTab === "Activity" && (
-            <div className="relative ml-3 flex flex-col gap-4 border-l border-[var(--color-border)] pl-6">
+          <h2 className="mb-3 text-[11px] font-medium uppercase tracking-wider text-[var(--color-muted)]">
+            Activity
+          </h2>
+
+          {jobs.length === 0 ? (
+            <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/40 px-6 py-10 text-center text-sm text-[var(--color-muted)]">
+              No jobs yet. The first run kicks off automatically right after install — give
+              it a minute.
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-3">
               {jobs.map((job) => (
-                <div key={job.id} className="relative">
-                  <span
-                    className={cn(
-                      "absolute -left-[29px] top-5 size-2 rounded-full ring-[6px] ring-[var(--color-background)]",
-                      job.outcome.kind === "failed"
-                        ? "bg-[var(--color-danger)]"
-                        : job.outcome.kind === "no-changes"
-                          ? "bg-[var(--color-muted-strong)]"
-                          : "bg-[var(--color-accent)]",
-                    )}
-                  />
-                  <JobCard
-                    job={job}
-                    detailHref={`/repos/${org}/${repo}/jobs/${job.id}` as Route}
-                  />
-                </div>
+                <JobRow key={job.id} job={job} />
               ))}
-
-              <button
-                type="button"
-                className="mt-2 rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] bg-transparent py-3 text-xs uppercase tracking-wider text-[var(--color-muted)] transition-colors hover:border-[var(--color-border-strong)] hover:text-[var(--color-foreground)]"
-              >
-                Load historical jobs
-              </button>
-            </div>
+            </ul>
           )}
         </div>
       </main>
     </>
   );
+}
+
+function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3">
+      <div className="text-[10px] uppercase tracking-wider text-[var(--color-muted)]">
+        {label}
+      </div>
+      <div className="mt-1 text-sm text-[var(--color-foreground)]">{value}</div>
+    </div>
+  );
+}
+
+function JobRow({ job }: { job: Job }) {
+  const icon = jobIcon(job.status);
+  const tone = jobTone(job.status);
+  const errorMessage =
+    job.error && typeof job.error === "object" && "message" in job.error
+      ? String((job.error as { message: unknown }).message)
+      : null;
+
+  return (
+    <li
+      className={cn(
+        "rounded-[var(--radius-md)] border bg-[var(--color-surface)] p-4",
+        tone === "danger"
+          ? "border-[var(--color-danger)]/30"
+          : "border-[var(--color-border)]",
+      )}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center gap-3">
+          {icon}
+          <div className="flex flex-col gap-0.5">
+            <div className="text-sm text-[var(--color-foreground)]">
+              <span className="font-medium capitalize">{job.kind}</span>
+              {" · "}
+              <span className="text-[var(--color-muted)]">{statusLabel(job.status)}</span>
+            </div>
+            <div className="font-mono text-xs text-[var(--color-muted)]">
+              {job.fromSha ? `${shortSha(job.fromSha)} → ` : ""}
+              {shortSha(job.toSha)}
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-1 text-xs">
+          <span className="text-[var(--color-muted)]">{timeAgo(job.startedAt)}</span>
+          {job.prUrl && (
+            <a
+              href={job.prUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[var(--color-accent)] hover:underline"
+            >
+              PR #{job.prNumber}
+              <ExternalLink className="size-3" />
+            </a>
+          )}
+        </div>
+      </div>
+
+      {(job.tokensUsed != null || job.costUsd != null || job.skipReason || errorMessage) && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--color-border)] pt-3 font-mono text-xs text-[var(--color-muted)]">
+          {job.tokensUsed != null && <span>tokens: {formatTokens(job.tokensUsed)}</span>}
+          {job.costUsd != null && <span>cost: {formatCost(job.costUsd)}</span>}
+          {job.skipReason && (
+            <span className="text-[var(--color-muted)]">skipped: {job.skipReason}</span>
+          )}
+          {errorMessage && (
+            <span className="text-[var(--color-danger)]">{errorMessage}</span>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function jobIcon(status: JobStatus) {
+  switch (status) {
+    case "succeeded":
+      return <CheckCircle2 className="size-4 text-[var(--color-accent)]" />;
+    case "failed":
+      return <AlertCircle className="size-4 text-[var(--color-danger)]" />;
+    case "running":
+    case "queued":
+      return <Loader2 className="size-4 animate-spin text-[var(--color-info)]" />;
+    case "skipped":
+      return <MinusCircle className="size-4 text-[var(--color-muted-strong)]" />;
+    default:
+      return <MinusCircle className="size-4 text-[var(--color-muted-strong)]" />;
+  }
+}
+
+function jobTone(status: JobStatus): "ok" | "danger" | "muted" {
+  if (status === "failed") return "danger";
+  if (status === "running" || status === "queued") return "ok";
+  return "muted";
+}
+
+function statusLabel(status: JobStatus): string {
+  return status[0]!.toUpperCase() + status.slice(1);
+}
+
+function uiStatusFor(job: Job | null): RepoUiStatus {
+  if (!job) return "pending";
+  switch (job.status) {
+    case "running":
+    case "queued":
+      return "generating";
+    case "failed":
+      return "error";
+    case "succeeded":
+    case "skipped":
+      return "active";
+    default:
+      return "pending";
+  }
+}
+
+function languageDisplay(lang: string): string {
+  switch (lang) {
+    case "auto":
+      return "Auto";
+    case "en":
+      return "English";
+    case "es":
+      return "Español";
+    case "pt":
+      return "Português";
+    default:
+      return lang;
+  }
 }
