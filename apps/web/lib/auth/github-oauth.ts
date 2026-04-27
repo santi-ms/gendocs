@@ -99,3 +99,43 @@ export async function fetchGitHubUser(accessToken: string): Promise<GitHubUser> 
     avatarUrl: body.avatar_url ?? null,
   };
 }
+
+/**
+ * List the installations of *our* GitHub App that the user can manage —
+ * spans personal accounts and any org where they have admin access.
+ * Used after login to claim installs that belong to the user even when
+ * `accountLogin` doesn't match their personal handle (i.e. installs in
+ * orgs).
+ */
+export async function fetchUserInstallationIds(accessToken: string): Promise<number[]> {
+  const ids: number[] = [];
+  let page = 1;
+  // Hard cap to keep us from spinning if a user has hundreds of installs.
+  const MAX_PAGES = 5;
+  while (page <= MAX_PAGES) {
+    const res = await fetch(
+      `https://api.github.com/user/installations?per_page=100&page=${page}`,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        cache: "no-store",
+      },
+    );
+    if (!res.ok) {
+      throw new Error(
+        `GitHub /user/installations failed: ${res.status} ${res.statusText}`,
+      );
+    }
+    const body = (await res.json()) as {
+      total_count: number;
+      installations: Array<{ id: number }>;
+    };
+    for (const inst of body.installations) ids.push(inst.id);
+    if (body.installations.length < 100) break;
+    page++;
+  }
+  return ids;
+}
