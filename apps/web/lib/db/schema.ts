@@ -24,8 +24,8 @@ export const users = pgTable(
     githubUserId: bigint("github_user_id", { mode: "number" }).notNull(),
     login: text("login").notNull(),
     avatarUrl: text("avatar_url"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    lastSeenAt: timestamp("last_seen_at").notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
     githubUserIdIdx: uniqueIndex("users_github_user_id_idx").on(t.githubUserId),
@@ -44,8 +44,8 @@ export const sessions = pgTable(
     userId: integer("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
   (t) => ({
     userIdx: index("sessions_user_idx").on(t.userId),
@@ -73,9 +73,9 @@ export const installations = pgTable(
     accountType: text("account_type").notNull(),
     /** Owner of this install. Nullable to grandfather pre-auth installs. */
     userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     /** When the user uninstalls the App. NULL while active. */
-    uninstalledAt: timestamp("uninstalled_at"),
+    uninstalledAt: timestamp("uninstalled_at", { withTimezone: true }),
   },
   (t) => ({
     githubIdIdx: uniqueIndex("installations_github_id_idx").on(t.githubInstallationId),
@@ -106,8 +106,8 @@ export const repos = pgTable(
      */
     language: text("language", { enum: repoLanguages }).notNull().default("auto"),
     /** Set when the user removes access to this repo. NULL while active. */
-    disconnectedAt: timestamp("disconnected_at"),
-    connectedAt: timestamp("connected_at").notNull().defaultNow(),
+    disconnectedAt: timestamp("disconnected_at", { withTimezone: true }),
+    connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
     fullNameIdx: uniqueIndex("repos_full_name_idx").on(t.fullName),
@@ -149,8 +149,8 @@ export const jobs = pgTable(
     skipReason: text("skip_reason"),
     /** Captured stack/message when status=failed. */
     error: jsonb("error"),
-    startedAt: timestamp("started_at").notNull().defaultNow(),
-    completedAt: timestamp("completed_at"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
   },
   (t) => ({
     inngestRunIdx: uniqueIndex("jobs_inngest_run_idx").on(t.inngestRunId),
