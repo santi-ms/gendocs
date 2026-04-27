@@ -5,14 +5,16 @@ import { ExternalLink, GitCommit, Plus } from "lucide-react";
 import { AppTopbar } from "@/components/app-shell/app-topbar";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type RepoUiStatus } from "@/components/dashboard/status-badge";
-import { listAllReposWithLatestJob } from "@/lib/db/repository";
+import { requireUser } from "@/lib/auth";
+import { listReposByUser } from "@/lib/db/repository";
 import { type Job } from "@/lib/db/schema";
 import { formatCost, shortSha, timeAgo } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReposPage() {
-  const rows = await listAllReposWithLatestJob();
+  const user = await requireUser();
+  const rows = await listReposByUser(user.id);
   const installSlug = process.env.GITHUB_APP_SLUG ?? "gendocs-dev-santi-ms";
   const installUrl = `https://github.com/apps/${installSlug}/installations/new`;
 

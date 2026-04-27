@@ -4,7 +4,16 @@ import { Github } from "lucide-react";
 import { LogoMark } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 
-export default function SignInPage() {
+interface PageProps {
+  searchParams: Promise<{ next?: string; error?: string }>;
+}
+
+export default async function SignInPage({ searchParams }: PageProps) {
+  const { next, error } = await searchParams;
+  const loginHref = next
+    ? `/api/auth/login?next=${encodeURIComponent(next)}`
+    : "/api/auth/login";
+
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6">
       {/* Ambient gradient */}
@@ -34,11 +43,16 @@ export default function SignInPage() {
         {/* Auth card */}
         <div className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
           <Button variant="light" size="lg" className="w-full" asChild>
-            <Link href="/onboarding">
+            <a href={loginHref}>
               <Github className="size-4" />
               Continue with GitHub
-            </Link>
+            </a>
           </Button>
+          {error && (
+            <p className="mt-4 text-center text-xs text-[var(--color-danger)]">
+              Sign-in failed ({error}). Try again.
+            </p>
+          )}
           <p className="mt-4 text-center text-xs text-[var(--color-muted)]">
             We only request the permissions Gendocs needs to read your code and open PRs.
           </p>

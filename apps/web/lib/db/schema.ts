@@ -13,8 +13,53 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
+ * Authenticated end-user. One row per GitHub account that ever signed in.
+ * `githubUserId` is the stable numeric ID from GitHub; `login` is cached
+ * for display and can change (handles get renamed).
+ */
+export const users = pgTable(
+  "users",
+  {
+    id: serial("id").primaryKey(),
+    githubUserId: bigint("github_user_id", { mode: "number" }).notNull(),
+    login: text("login").notNull(),
+    avatarUrl: text("avatar_url"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    lastSeenAt: timestamp("last_seen_at").notNull().defaultNow(),
+  },
+  (t) => ({
+    githubUserIdIdx: uniqueIndex("users_github_user_id_idx").on(t.githubUserId),
+  }),
+);
+
+/**
+ * Browser session. `id` is the random token stored in the `gendocs_session`
+ * cookie (httpOnly, Secure, SameSite=Lax). Rows are pruned on logout or
+ * lazily on lookup when expired.
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    expiresAt: timestamp("expires_at").notNull(),
+  },
+  (t) => ({
+    userIdx: index("sessions_user_idx").on(t.userId),
+  }),
+);
+
+/**
  * GitHub App installation. Created when the user installs the App on their
  * account/org, removed when they uninstall.
+ *
+ * `userId` is set when an authenticated user claims the install (either by
+ * installing-while-logged-in, or via post-hoc self-claim when their GitHub
+ * login matches `accountLogin`). NULL means orphan — only legacy rows from
+ * pre-auth installs should ever be in that state in production.
  */
 export const installations = pgTable(
   "installations",
@@ -26,12 +71,15 @@ export const installations = pgTable(
     accountLogin: text("account_login").notNull(),
     /** "User" | "Organization" — taken from the installation event. */
     accountType: text("account_type").notNull(),
+    /** Owner of this install. Nullable to grandfather pre-auth installs. */
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     /** When the user uninstalls the App. NULL while active. */
     uninstalledAt: timestamp("uninstalled_at"),
   },
   (t) => ({
     githubIdIdx: uniqueIndex("installations_github_id_idx").on(t.githubInstallationId),
+    userIdx: index("installations_user_idx").on(t.userId),
   }),
 );
 
@@ -116,6 +164,10 @@ export const jobs = pgTable(
  */
 export const dashboardCountsSql = sql<number>`coalesce(count(*), 0)`;
 
+export type User = typeof users.$inferSelect;
+export type NewUser = typeof users.$inferInsert;
+export type Session = typeof sessions.$inferSelect;
+export type NewSession = typeof sessions.$inferInsert;
 export type Installation = typeof installations.$inferSelect;
 export type NewInstallation = typeof installations.$inferInsert;
 export type Repo = typeof repos.$inferSelect;

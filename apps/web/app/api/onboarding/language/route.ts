@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
+import { and, eq, inArray } from "drizzle-orm";
 
+import { requireUserOr401 } from "@/lib/auth";
+import { getDb } from "@/lib/db/client";
 import { setRepoLanguage } from "@/lib/db/repository";
-import { repoLanguages, type RepoLanguage } from "@/lib/db/schema";
+import {
+  installations,
+  repoLanguages,
+  repos,
+  type RepoLanguage,
+} from "@/lib/db/schema";
 
 interface RepoChoice {
   repoId: number;
@@ -15,11 +23,13 @@ interface RepoChoice {
  * `repos` row. The worker reads it on the next run; `auto` means "detect
  * from README on first run and persist the result".
  *
- * Phase 2.1: no auth check yet — that comes in 2.2 (GitHub OAuth). For now
- * anyone with a valid `repoId` can update; the install flow only ever
- * surfaces IDs that belong to the current installation.
+ * Auth: requires a valid session (401 otherwise) AND every targeted repo
+ * must belong to an installation owned by the caller (403 otherwise).
  */
 export async function POST(req: Request) {
+  const auth = await requireUserOr401();
+  if (auth.error) return auth.error;
+
   let body: unknown;
   try {
     body = await req.json();
@@ -32,6 +42,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: choices }, { status: 400 });
   }
 
+  const db = getDb();
+  const repoIds = choices.map((c) => c.repoId);
+  const owned = await db
+    .select({ id: repos.id })
+    .from(repos)
+    .innerJoin(installations, eq(repos.installationId, installations.id))
+    .where(and(inArray(repos.id, repoIds), eq(installations.userId, auth.user.id)));
+
+  if (owned.length !== repoIds.length) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   for (const { repoId, language } of choices) {
     await setRepoLanguage(repoId, language);
   }
@@ -41,12 +63,12 @@ export async function POST(req: Request) {
 
 function parseBody(input: unknown): RepoChoice[] | string {
   if (!input || typeof input !== "object") return "Body must be an object";
-  const repos = (input as { repos?: unknown }).repos;
-  if (!Array.isArray(repos) || repos.length === 0) {
+  const reposField = (input as { repos?: unknown }).repos;
+  if (!Array.isArray(reposField) || reposField.length === 0) {
     return "`repos` must be a non-empty array";
   }
   const out: RepoChoice[] = [];
-  for (const r of repos) {
+  for (const r of reposField) {
     if (!r || typeof r !== "object") return "Each repo entry must be an object";
     const repoId = (r as { repoId?: unknown }).repoId;
     const language = (r as { language?: unknown }).language;
