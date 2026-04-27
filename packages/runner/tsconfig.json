@@ -1,0 +1,9 @@
+{
+  "extends": "@gendocs/tsconfig/node.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
+}
