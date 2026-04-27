@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 
-import { exchangeCodeForToken, fetchGitHubUser } from "@/lib/auth/github-oauth";
+import {
+  exchangeCodeForToken,
+  fetchGitHubUser,
+  fetchUserInstallationIds,
+} from "@/lib/auth/github-oauth";
 import {
   readAndClearOAuthNonceCookie,
   startSessionForUser,
@@ -8,6 +12,7 @@ import {
 import { verifyState } from "@/lib/auth/state";
 import { getAppUrl, getCallbackUrl } from "@/lib/auth/urls";
 import {
+  claimInstallsByGithubIds,
   claimOrphanInstallsForUser,
   upsertUserByGithub,
 } from "@/lib/db/repository";
@@ -67,9 +72,23 @@ export async function GET(req: Request) {
     login: ghUser.login,
     avatarUrl: ghUser.avatarUrl,
   });
-  // Sweep up any pre-auth installs whose accountLogin matches this user's
-  // GitHub login. Cheap and idempotent.
+  // Sweep up pre-auth installs the user owns. Two passes:
+  //  - claimOrphanInstallsForUser handles the easy case where the install's
+  //    accountLogin already matches the user's GitHub login.
+  //  - claimInstallsByGithubIds covers org installs by asking GitHub for the
+  //    authoritative list of installs the user can manage.
+  // Both are best-effort: a network failure on the orgs lookup shouldn't
+  // block the login itself.
   await claimOrphanInstallsForUser({ userId: user.id, login: user.login });
+  try {
+    const installIds = await fetchUserInstallationIds(token);
+    await claimInstallsByGithubIds({
+      userId: user.id,
+      githubInstallationIds: installIds,
+    });
+  } catch (err) {
+    console.error("[auth/callback] /user/installations claim failed", err);
+  }
   await startSessionForUser(user.id);
 
   // If the user just installed the App in the same flow, route through
