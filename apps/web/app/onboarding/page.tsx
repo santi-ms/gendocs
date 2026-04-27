@@ -1,11 +1,9 @@
-import { Github } from "lucide-react";
+import { Github, Lock } from "lucide-react";
 
 import { OnboardingForm } from "@/components/onboarding/onboarding-form";
 import { Button } from "@/components/ui/button";
-import {
-  findInstallationByGithubId,
-  listReposByInstallation,
-} from "@/lib/db/repository";
+import { requireUser, resolveInstallForUser } from "@/lib/auth";
+import { listReposByInstallation } from "@/lib/db/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -20,25 +18,37 @@ interface PageProps {
  * Post-install onboarding. GitHub redirects here after the user installs the
  * App, with `?installation_id=<n>&setup_action=install` appended automatically.
  *
- * The page tries to render the language picker server-side. If the install
- * webhook hasn't been processed yet (race against GitHub's redirect), the
- * client component polls /api/onboarding/status until the data arrives —
- * the user never sees an empty state from a transient race.
+ * Auth: middleware guarantees a session cookie before reaching this page;
+ * `requireUser` re-validates it against the DB. Ownership of the install is
+ * enforced via `resolveInstallForUser` — including a self-claim path for
+ * pre-auth installs whose `accountLogin` matches the caller's GitHub login.
+ *
+ * If the install webhook hasn't been processed yet (race against GitHub's
+ * redirect) the client form polls /api/onboarding/status until the data
+ * arrives, so the user never sees an empty state from a transient race.
  */
 export default async function OnboardingPage({ searchParams }: PageProps) {
+  const user = await requireUser();
   const params = await searchParams;
   const installationIdRaw = params.installation_id;
 
-  if (!installationIdRaw) {
-    return <NoInstallationCard />;
-  }
+  if (!installationIdRaw) return <NoInstallationCard />;
 
   const installationId = Number(installationIdRaw);
   if (!Number.isFinite(installationId) || installationId <= 0) {
     return <NoInstallationCard error="The installation ID in the URL is not valid." />;
   }
 
-  const installation = await findInstallationByGithubId(installationId);
+  const access = await resolveInstallForUser({
+    user,
+    githubInstallationId: installationId,
+  });
+
+  if (access.kind === "forbidden") return <ForbiddenCard />;
+
+  // `not-found` means the install webhook hasn't landed yet — the form's
+  // polling path handles it.
+  const installation = access.kind === "ok" ? access.installation : null;
   const repos = installation
     ? await listReposByInstallation(installation.id)
     : [];
@@ -106,6 +116,28 @@ function NoInstallationCard({ error }: { error?: string }) {
             Install on GitHub
           </a>
         </Button>
+      </div>
+    </div>
+  );
+}
+
+function ForbiddenCard() {
+  return (
+    <div className="w-full max-w-md">
+      <div className="flex flex-col items-center gap-5 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-12 text-center">
+        <div className="flex size-12 items-center justify-center rounded-full border border-[var(--color-border)]">
+          <Lock className="size-5 text-[var(--color-foreground)]" />
+        </div>
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight text-[var(--color-foreground)]">
+            This install belongs to someone else
+          </h1>
+          <p className="mx-auto mt-2 max-w-xs text-sm text-[var(--color-muted)]">
+            The GitHub App installation you opened is owned by a different
+            Gendocs account. Sign in with the GitHub user that installed it,
+            or install the App on your own account.
+          </p>
+        </div>
       </div>
     </div>
   );

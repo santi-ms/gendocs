@@ -5,10 +5,66 @@ import {
   installations,
   jobs,
   repos,
+  sessions,
+  users,
   type JobKind,
   type JobStatus,
+  type NewSession,
   type RepoLanguage,
 } from "./schema";
+
+/* ---------- Users & sessions ---------- */
+
+export async function upsertUserByGithub(args: {
+  githubUserId: number;
+  login: string;
+  avatarUrl: string | null;
+}) {
+  const db = getDb();
+  const [row] = await db
+    .insert(users)
+    .values({
+      githubUserId: args.githubUserId,
+      login: args.login,
+      avatarUrl: args.avatarUrl,
+    })
+    .onConflictDoUpdate({
+      target: users.githubUserId,
+      set: {
+        login: args.login,
+        avatarUrl: args.avatarUrl,
+        lastSeenAt: new Date(),
+      },
+    })
+    .returning();
+  return row!;
+}
+
+export async function touchUserLastSeen(userId: number) {
+  const db = getDb();
+  await db.update(users).set({ lastSeenAt: new Date() }).where(eq(users.id, userId));
+}
+
+export async function createSession(row: NewSession) {
+  const db = getDb();
+  await db.insert(sessions).values(row);
+}
+
+export async function findSessionWithUser(sessionId: string) {
+  const db = getDb();
+  const [row] = await db
+    .select({ session: sessions, user: users })
+    .from(sessions)
+    .innerJoin(users, eq(sessions.userId, users.id))
+    .where(eq(sessions.id, sessionId))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function deleteSession(sessionId: string) {
+  const db = getDb();
+  await db.delete(sessions).where(eq(sessions.id, sessionId));
+}
 
 /* ---------- Installations ---------- */
 
@@ -64,6 +120,30 @@ export async function findInstallationByGithubId(githubInstallationId: number) {
     .where(eq(installations.githubInstallationId, githubInstallationId))
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * Bind an installation to a user. Used both at the end of the install
+ * callback (when we know the installer's user) and by the self-claim path
+ * for legacy / pre-auth installs.
+ */
+export async function assignInstallationOwner(args: {
+  installationId: number;
+  userId: number;
+}) {
+  const db = getDb();
+  await db
+    .update(installations)
+    .set({ userId: args.userId })
+    .where(eq(installations.id, args.installationId));
+}
+
+export async function listInstallationsByUser(userId: number) {
+  const db = getDb();
+  return db
+    .select()
+    .from(installations)
+    .where(and(eq(installations.userId, userId), isNull(installations.uninstalledAt)));
 }
 
 /* ---------- Repos ---------- */
@@ -130,15 +210,17 @@ export interface RepoWithLatestJob {
   latestSucceededJob: typeof jobs.$inferSelect | null;
 }
 
-export async function listAllReposWithLatestJob(): Promise<RepoWithLatestJob[]> {
+export async function listReposByUser(userId: number): Promise<RepoWithLatestJob[]> {
   const db = getDb();
   const repoRows = await db
-    .select()
+    .select({ repo: repos })
     .from(repos)
-    .where(isNull(repos.disconnectedAt));
+    .innerJoin(installations, eq(repos.installationId, installations.id))
+    .where(and(isNull(repos.disconnectedAt), eq(installations.userId, userId)));
   if (repoRows.length === 0) return [];
 
-  const repoIds = repoRows.map((r) => r.id);
+  const repoList = repoRows.map((r) => r.repo);
+  const repoIds = repoList.map((r) => r.id);
   const allJobs = await db
     .select()
     .from(jobs)
@@ -155,7 +237,7 @@ export async function listAllReposWithLatestJob(): Promise<RepoWithLatestJob[]> 
     }
   }
 
-  return repoRows
+  return repoList
     .map((r) => ({
       repo: r,
       latestJob: latestByRepo.get(r.id) ?? null,
@@ -168,23 +250,33 @@ export async function listAllReposWithLatestJob(): Promise<RepoWithLatestJob[]> 
     });
 }
 
-export async function findRepoWithJobs(fullName: string, jobLimit = 30) {
+/**
+ * Repo + jobs for the detail page, scoped to an owner. Returns null when
+ * the repo doesn't exist OR isn't owned by `userId` — callers should
+ * 404 in either case (avoids leaking existence of repos to non-owners).
+ */
+export async function findRepoWithJobsForUser(
+  fullName: string,
+  userId: number,
+  jobLimit = 30,
+) {
   const db = getDb();
-  const [repo] = await db
-    .select()
+  const [row] = await db
+    .select({ repo: repos })
     .from(repos)
-    .where(eq(repos.fullName, fullName))
+    .innerJoin(installations, eq(repos.installationId, installations.id))
+    .where(and(eq(repos.fullName, fullName), eq(installations.userId, userId)))
     .limit(1);
-  if (!repo) return null;
+  if (!row) return null;
 
   const jobRows = await db
     .select()
     .from(jobs)
-    .where(eq(jobs.repoId, repo.id))
+    .where(eq(jobs.repoId, row.repo.id))
     .orderBy(desc(jobs.id))
     .limit(jobLimit);
 
-  return { repo, jobs: jobRows };
+  return { repo: row.repo, jobs: jobRows };
 }
 
 export async function setRepoLanguage(repoId: number, language: RepoLanguage) {

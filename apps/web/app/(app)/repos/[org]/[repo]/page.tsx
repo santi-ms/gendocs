@@ -10,7 +10,8 @@ import {
 
 import { AppTopbar } from "@/components/app-shell/app-topbar";
 import { StatusBadge, type RepoUiStatus } from "@/components/dashboard/status-badge";
-import { findRepoWithJobs } from "@/lib/db/repository";
+import { requireUser } from "@/lib/auth";
+import { findRepoWithJobsForUser } from "@/lib/db/repository";
 import { type Job, type JobStatus } from "@/lib/db/schema";
 import { formatCost, formatTokens, shortSha, timeAgo } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -22,9 +23,10 @@ interface Props {
 }
 
 export default async function RepoDetailPage({ params }: Props) {
+  const user = await requireUser();
   const { org, repo } = await params;
   const fullName = `${org}/${repo}`;
-  const data = await findRepoWithJobs(fullName);
+  const data = await findRepoWithJobsForUser(fullName, user.id);
   if (!data) notFound();
 
   const { repo: repoRow, jobs } = data;

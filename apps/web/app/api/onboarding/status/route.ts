@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 
-import {
-  findInstallationByGithubId,
-  listReposByInstallation,
-} from "@/lib/db/repository";
+import { requireUserOr401, resolveInstallForUser } from "@/lib/auth";
+import { listReposByInstallation } from "@/lib/db/repository";
 
 /**
  * GET /api/onboarding/status?installation_id=N
@@ -12,8 +10,15 @@ import {
  * to populate the `installations` and `repos` tables. Returns the same
  * shape the form needs so the client can switch from skeleton → form
  * without an extra request.
+ *
+ * Auth: requires a valid session (401) and that the install belongs to
+ * the caller — including the same self-claim path as the page (403 only
+ * if a different user actually owns it).
  */
 export async function GET(req: Request) {
+  const auth = await requireUserOr401();
+  if (auth.error) return auth.error;
+
   const url = new URL(req.url);
   const raw = url.searchParams.get("installation_id");
   const installationId = raw ? Number(raw) : NaN;
@@ -21,11 +26,20 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Invalid installation_id" }, { status: 400 });
   }
 
-  const installation = await findInstallationByGithubId(installationId);
-  if (!installation) {
+  const access = await resolveInstallForUser({
+    user: auth.user,
+    githubInstallationId: installationId,
+  });
+
+  if (access.kind === "forbidden") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  if (access.kind === "not-found") {
+    // Webhook hasn't landed yet. Client keeps polling.
     return NextResponse.json({ ready: false, reason: "no-installation" });
   }
 
+  const installation = access.installation;
   const repos = await listReposByInstallation(installation.id);
   if (repos.length === 0) {
     return NextResponse.json({
