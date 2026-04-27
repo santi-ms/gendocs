@@ -152,9 +152,9 @@ export async function listInstallationsByUser(userId: number) {
  * is claimed. Cheap (indexed on account_login) so safe to run on every
  * login + as a fallback in /repos.
  *
- * Returns the number of installs claimed in this call (0 when nothing
- * to do). Does *not* match installs in orgs — those need an explicit
- * membership check we haven't implemented yet.
+ * Org installs aren't matched here (their accountLogin is the org, not
+ * the user). Use `claimInstallsByGithubIds` after fetching the user's
+ * installation list from GitHub for those.
  */
 export async function claimOrphanInstallsForUser(args: {
   userId: number;
@@ -169,6 +169,31 @@ export async function claimOrphanInstallsForUser(args: {
         isNull(installations.userId),
         eq(installations.accountLogin, args.login),
         isNull(installations.uninstalledAt),
+      ),
+    )
+    .returning({ id: installations.id });
+  return claimed.length;
+}
+
+/**
+ * Claim a specific set of GitHub installation IDs for a user. Used after
+ * `GET /user/installations` returns the authoritative list of installs the
+ * user can manage (personal + orgs). Only updates orphan rows so we never
+ * yank an install away from another owner.
+ */
+export async function claimInstallsByGithubIds(args: {
+  userId: number;
+  githubInstallationIds: number[];
+}) {
+  if (args.githubInstallationIds.length === 0) return 0;
+  const db = getDb();
+  const claimed = await db
+    .update(installations)
+    .set({ userId: args.userId })
+    .where(
+      and(
+        isNull(installations.userId),
+        inArray(installations.githubInstallationId, args.githubInstallationIds),
       ),
     )
     .returning({ id: installations.id });
@@ -404,6 +429,65 @@ export async function getUsageForUser(
     daily: Array.from(dailyMap.entries()).map(([date, tokens]) => ({ date, tokens })),
     breakdown: Array.from(breakdownMap.values()).sort((a, b) => b.tokens - a.tokens),
   };
+}
+
+/**
+ * Everything the manual "Run now" endpoint needs in one round-trip:
+ * the repo, its installation (we need the GitHub installation ID to mint
+ * a token), and the latest job (to compute fromSha and to refuse if a
+ * run is already in flight). All scoped to the caller via installations.user_id.
+ */
+export async function getRepoForTrigger(fullName: string, userId: number) {
+  const db = getDb();
+  const [row] = await db
+    .select({ repo: repos, installation: installations })
+    .from(repos)
+    .innerJoin(installations, eq(repos.installationId, installations.id))
+    .where(
+      and(
+        eq(repos.fullName, fullName),
+        eq(installations.userId, userId),
+        isNull(repos.disconnectedAt),
+      ),
+    )
+    .limit(1);
+  if (!row) return null;
+
+  const [latest] = await db
+    .select()
+    .from(jobs)
+    .where(eq(jobs.repoId, row.repo.id))
+    .orderBy(desc(jobs.id))
+    .limit(1);
+
+  return { repo: row.repo, installation: row.installation, latestJob: latest ?? null };
+}
+
+/**
+ * One job + its repo, scoped to an owner. Drives /repos/[org]/[repo]/jobs/[jobId].
+ * Returns null when the job doesn't exist, doesn't belong to the requested
+ * repo, or isn't owned by `userId`. Callers should 404 in any of those cases.
+ */
+export async function findJobForUser(args: {
+  jobId: number;
+  fullName: string;
+  userId: number;
+}) {
+  const db = getDb();
+  const [row] = await db
+    .select({ job: jobs, repo: repos })
+    .from(jobs)
+    .innerJoin(repos, eq(jobs.repoId, repos.id))
+    .innerJoin(installations, eq(repos.installationId, installations.id))
+    .where(
+      and(
+        eq(jobs.id, args.jobId),
+        eq(repos.fullName, args.fullName),
+        eq(installations.userId, args.userId),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
 }
 
 /**
