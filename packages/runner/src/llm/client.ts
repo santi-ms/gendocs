@@ -53,7 +53,12 @@ class AnthropicLlmClient implements LlmClient {
   private readonly client: Anthropic;
 
   constructor(apiKey: string) {
-    this.client = new Anthropic({ apiKey });
+    // The SDK retries 408/429/5xx with exponential backoff out of the box.
+    // We bump the cap from 2 to 5 because a single doc-generation job fans
+    // out N parallel calls (one per doc) and a transient 429 on any of
+    // them was failing the whole run. 5 retries with backoff ≈ ~30s
+    // worst-case extra latency, still well under the Inngest step timeout.
+    this.client = new Anthropic({ apiKey, maxRetries: 5 });
   }
 
   async generate(req: DocGenerationRequest): Promise<DocGenerationResult> {
