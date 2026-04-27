@@ -21,6 +21,7 @@ Rules:
 - Output the Markdown body only. Do NOT include YAML frontmatter — the caller adds it. Do NOT repeat the document title as a heading; start with the first paragraph or H2.
 - Be concrete. Reference real symbols, paths, and behavior from the source provided. Never invent APIs, options, or files that are not visible in the input.
 - **Use the exact technologies listed under "## Tech stack" in the repository context.** If the dependencies say \`hono\`, write "Hono" — do not call it Express, Express-style, or any other framework. Same for ORMs, frontend frameworks, test runners, etc. The package list in the context is ground truth.
+- **Write all prose in the language specified by "Documentation language" in the repository context** (\`en\` = English, \`es\` = Spanish, \`pt\` = Portuguese). Headings, explanations, list items, and any natural-language text must be in that language. Code blocks, identifiers, file paths, command names, and library names stay in their original form regardless of language.
 - Group related concepts under H2 / H3 headings. Use lists and short code blocks where they clarify usage.
 - Prefer plain, direct language. No marketing tone, no AI-disclaimers, no "in this document we will explore".
 - If the source is too thin to write something useful, write a short stub explaining what is in this part of the codebase and what is missing — do not pad.
@@ -31,6 +32,19 @@ export interface RepoContextInputs {
   index: RepoIndex;
   config: GendocsConfig;
   absoluteRepoPath: string;
+}
+
+function describeLanguage(lang: string): string {
+  switch (lang) {
+    case "es":
+      return "es (Spanish — escribí toda la prosa en español)";
+    case "pt":
+      return "pt (Portuguese — escreva toda a prosa em português)";
+    case "en":
+      return "en (English — write all prose in English)";
+    default:
+      return `${lang} (write all prose in this language)`;
+  }
 }
 
 /**
@@ -73,7 +87,7 @@ export async function buildRepoContext({
     "",
     `Commit: \`${index.commitSha}\``,
     `Total indexed files: ${index.files.length}`,
-    `Documentation language: ${config.language}`,
+    `Documentation language: ${describeLanguage(config.language)}`,
     `Output style: ${config.output.style ?? "detailed"}`,
     "",
     `## Tech stack`,

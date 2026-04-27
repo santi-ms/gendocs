@@ -11,6 +11,7 @@ import { runMap } from "../steps/map";
 import { runPlan } from "../steps/plan";
 import { runWrite } from "../steps/write";
 import type { RunResult } from "./types";
+import type { DocLanguage, GendocsConfig } from "@gendocs/core";
 
 export interface RunUpdateOptions {
   repoPath: string;
@@ -21,6 +22,8 @@ export interface RunUpdateOptions {
   forceMock?: boolean;
   dryRun?: boolean;
   persistArtifacts?: boolean;
+  /** See {@link RunInitOptions.languageOverride}. */
+  languageOverride?: Exclude<DocLanguage, "auto">;
 }
 
 export async function runUpdate(opts: RunUpdateOptions): Promise<RunResult> {
@@ -36,7 +39,10 @@ export async function runUpdate(opts: RunUpdateOptions): Promise<RunResult> {
   });
 
   const { git, absolutePath } = await runClone(opts.repoPath, logger);
-  const { config } = await loadConfig(absolutePath);
+  const loaded = await loadConfig(absolutePath);
+  const config: GendocsConfig = opts.languageOverride
+    ? { ...loaded.config, language: opts.languageOverride }
+    : loaded.config;
 
   const index = await runIndex({
     absoluteRepoPath: absolutePath,

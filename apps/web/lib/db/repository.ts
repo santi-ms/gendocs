@@ -1,7 +1,14 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { getDb } from "./client";
-import { installations, jobs, repos, type JobKind, type JobStatus } from "./schema";
+import {
+  installations,
+  jobs,
+  repos,
+  type JobKind,
+  type JobStatus,
+  type RepoLanguage,
+} from "./schema";
 
 /* ---------- Installations ---------- */
 
@@ -87,6 +94,19 @@ export async function findRepoByFullName(fullName: string) {
   const db = getDb();
   const [row] = await db.select().from(repos).where(eq(repos.fullName, fullName)).limit(1);
   return row ?? null;
+}
+
+export async function listReposByInstallation(installationId: number) {
+  const db = getDb();
+  return db
+    .select()
+    .from(repos)
+    .where(and(eq(repos.installationId, installationId), isNull(repos.disconnectedAt)));
+}
+
+export async function setRepoLanguage(repoId: number, language: RepoLanguage) {
+  const db = getDb();
+  await db.update(repos).set({ language }).where(eq(repos.id, repoId));
 }
 
 /* ---------- Jobs ---------- */

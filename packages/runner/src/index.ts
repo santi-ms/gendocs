@@ -6,6 +6,9 @@ export type { RunResult } from "./run/types";
 // Configuration helpers
 export { loadConfig, writeConfig, ConfigError, CONFIG_FILENAME } from "./lib/config";
 
+// Language detection
+export { detectRepoLanguage } from "./lib/detect-language";
+
 // LLM
 export {
   createLlmClient,

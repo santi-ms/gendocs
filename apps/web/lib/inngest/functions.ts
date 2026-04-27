@@ -1,12 +1,15 @@
-import { runInit, runUpdate } from "@gendocs/runner";
+import { detectRepoLanguage, runInit, runUpdate } from "@gendocs/runner";
+import type { DocLanguage } from "@gendocs/core";
 
-import { findRepoByFullName } from "@/lib/db/repository";
+import { findRepoByFullName, setRepoLanguage } from "@/lib/db/repository";
 import { completeJob, startJob } from "@/lib/db/repository";
 import { getInstallationOctokit, getInstallationToken } from "@/lib/github/app";
 import { cleanupRepo, cloneRepoAtSha } from "@/lib/github/clone";
 import { pushAndOpenPR } from "@/lib/github/pr";
 
 import { inngest } from "./client";
+
+type ConcreteLanguage = Exclude<DocLanguage, "auto">;
 
 const BRANCH_NAME = "gendocs/auto-update";
 
@@ -49,10 +52,32 @@ export const docUpdateFn = inngest.createFunction(
         });
 
         try {
+          // Resolve language: customer's choice in onboarding wins. If `auto`,
+          // detect from README and persist the result so we don't redetect.
+          let languageOverride: ConcreteLanguage | undefined;
+          if (repoRow) {
+            if (repoRow.language === "auto") {
+              const detected = await detectRepoLanguage(repoPath);
+              if (detected !== "auto") {
+                await setRepoLanguage(repoRow.id, detected);
+                logger.info({ repoFullName, detected }, "detected doc language");
+                languageOverride = detected;
+              }
+            } else {
+              languageOverride = repoRow.language as ConcreteLanguage;
+            }
+          }
+
           const { patch } =
             fullRebuild || !fromSha
-              ? await runInit({ repoPath, persistArtifacts: false })
-              : await runUpdate({ repoPath, fromSha, toSha, persistArtifacts: false });
+              ? await runInit({ repoPath, persistArtifacts: false, languageOverride })
+              : await runUpdate({
+                  repoPath,
+                  fromSha,
+                  toSha,
+                  persistArtifacts: false,
+                  languageOverride,
+                });
 
           if (patch.changes.length === 0) {
             return {
