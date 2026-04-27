@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 
@@ -9,6 +9,11 @@ export const metadata: Metadata = {
   description:
     "Automatic documentation generation via Pull Requests. No hosting, just Markdown in your repo.",
   metadataBase: new URL("https://gendocs.dev"),
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
