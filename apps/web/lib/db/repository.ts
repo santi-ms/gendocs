@@ -146,6 +146,35 @@ export async function listInstallationsByUser(userId: number) {
     .where(and(eq(installations.userId, userId), isNull(installations.uninstalledAt)));
 }
 
+/**
+ * Claim every orphan install whose `account_login` matches the user's
+ * GitHub login. Idempotent: subsequent calls are no-ops once everything
+ * is claimed. Cheap (indexed on account_login) so safe to run on every
+ * login + as a fallback in /repos.
+ *
+ * Returns the number of installs claimed in this call (0 when nothing
+ * to do). Does *not* match installs in orgs — those need an explicit
+ * membership check we haven't implemented yet.
+ */
+export async function claimOrphanInstallsForUser(args: {
+  userId: number;
+  login: string;
+}) {
+  const db = getDb();
+  const claimed = await db
+    .update(installations)
+    .set({ userId: args.userId })
+    .where(
+      and(
+        isNull(installations.userId),
+        eq(installations.accountLogin, args.login),
+        isNull(installations.uninstalledAt),
+      ),
+    )
+    .returning({ id: installations.id });
+  return claimed.length;
+}
+
 /* ---------- Repos ---------- */
 
 export async function upsertRepo(args: {
