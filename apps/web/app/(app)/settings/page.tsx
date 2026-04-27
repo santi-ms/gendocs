@@ -23,13 +23,19 @@ export default function SettingsPage() {
 
       <main className="flex-1 px-4 pb-12 pt-20 sm:px-6 md:px-8">
         <div className="mx-auto max-w-3xl">
-          <div className="mb-8">
+          <div className="mb-6">
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--color-foreground)]">
               Settings
             </h1>
             <p className="mt-1.5 text-sm text-[var(--color-muted)]">
               Manage your workspace configuration and preferences.
             </p>
+          </div>
+
+          <div className="mb-8 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-elevated)]/40 px-4 py-3 text-xs text-[var(--color-muted)]">
+            <span className="font-medium text-[var(--color-foreground)]">Preview only.</span>{" "}
+            Settings don&apos;t persist yet — changes you make here disappear on reload.
+            Wiring the form to the database is the next milestone.
           </div>
 
           {/* Tabs (horizontal scroll on narrow screens) */}
