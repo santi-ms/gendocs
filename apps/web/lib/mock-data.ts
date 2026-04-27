@@ -225,15 +225,6 @@ export const USAGE_BREAKDOWN: UsageBreakdownRow[] = [
   },
 ];
 
-/* ---------- Settings ---------- */
-
-export const WORKSPACE_SETTINGS = {
-  name: "Gendocs",
-  slug: "gendocs-workspace",
-  defaultLanguage: "en" as const,
-  defaultStrategy: "rolling" as const,
-};
-
 export const REPO_JOB_DETAIL: Record<string, Record<string, JobDetail>> = {
   "acme/api-service": {
     "8f2d9a1": {
