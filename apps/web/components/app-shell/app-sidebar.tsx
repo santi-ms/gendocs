@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Activity, FolderGit2, Gauge, LogOut, Settings, X } from "lucide-react";
+import { Activity, FolderGit2, Gauge, LogOut, X } from "lucide-react";
 
 import { LogoMark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -15,11 +15,13 @@ interface NavItem {
   icon: typeof FolderGit2;
 }
 
+// Settings is intentionally absent until it persists to the DB. The page
+// itself still exists for direct URLs but is gated by a "coming soon"
+// banner.
 const NAV: NavItem[] = [
   { href: "/repos", label: "Repos", icon: FolderGit2 },
   { href: "/activity", label: "Activity", icon: Activity },
   { href: "/usage", label: "Usage", icon: Gauge },
-  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 interface SidebarUser {
