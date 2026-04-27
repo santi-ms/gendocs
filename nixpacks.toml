@@ -1,0 +1,5 @@
+# Railway build hints — pin Node 22 (matches our local dev) and use pnpm via corepack.
+providers = ["node"]
+
+[variables]
+NIXPACKS_NODE_VERSION = "22"
