@@ -1,0 +1,88 @@
+name: db-migrate
+
+# Applies SQL migrations from apps/web/lib/db/migrations/ against the
+# Supabase database referenced by the DATABASE_URL repo secret.
+#
+# Triggers:
+#  - workflow_dispatch: on-demand from the Actions tab.
+#  - push (paths-filtered): runs automatically when a new migration file
+#    or this workflow itself is committed. Migrations are written to be
+#    idempotent (`IF NOT EXISTS` everywhere), so re-running is safe.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'claude/**'
+    paths:
+      - '.github/workflows/db-migrate.yml'
+      - 'apps/web/lib/db/migrations/**'
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install psql
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          psql --version
+
+      - name: Pre-check schema
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          \echo --- Tables in public ---
+          \dt public.*
+          \echo --- installations columns ---
+          SELECT column_name, data_type, is_nullable
+          FROM information_schema.columns
+          WHERE table_schema='public' AND table_name='installations'
+          ORDER BY ordinal_position;
+          SQL
+
+      - name: Apply 0001_add_auth.sql
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f apps/web/lib/db/migrations/0001_add_auth.sql
+
+      - name: Verify schema
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT
+            to_regclass('public.users')      AS users_tbl,
+            to_regclass('public.sessions')   AS sessions_tbl,
+            (SELECT count(*)
+             FROM information_schema.columns
+             WHERE table_name='installations' AND column_name='user_id') AS user_id_col;
+          \echo --- users columns ---
+          SELECT column_name, data_type, is_nullable
+          FROM information_schema.columns
+          WHERE table_schema='public' AND table_name='users'
+          ORDER BY ordinal_position;
+          \echo --- sessions columns ---
+          SELECT column_name, data_type, is_nullable
+          FROM information_schema.columns
+          WHERE table_schema='public' AND table_name='sessions'
+          ORDER BY ordinal_position;
+          \echo --- installations.user_id ---
+          SELECT column_name, data_type, is_nullable
+          FROM information_schema.columns
+          WHERE table_schema='public' AND table_name='installations'
+            AND column_name='user_id';
+          \echo --- row counts (should be unchanged from pre-check) ---
+          SELECT
+            (SELECT count(*) FROM installations) AS installations,
+            (SELECT count(*) FROM repos)         AS repos,
+            (SELECT count(*) FROM jobs)          AS jobs,
+            (SELECT count(*) FROM users)         AS users,
+            (SELECT count(*) FROM sessions)      AS sessions;
+          SQL
