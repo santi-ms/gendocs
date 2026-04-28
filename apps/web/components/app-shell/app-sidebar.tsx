@@ -4,9 +4,19 @@ import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Activity, FolderGit2, Gauge, LogOut, Settings, X } from "lucide-react";
+import {
+  Activity,
+  FolderGit2,
+  Gauge,
+  LogOut,
+  Settings,
+  Shield,
+  X,
+} from "lucide-react";
 
 import { LogoMark } from "@/components/brand/logo";
+import type { PlanTier } from "@/lib/db/schema";
+import { PLAN_LIMITS } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 interface NavItem {
@@ -25,6 +35,9 @@ const NAV: NavItem[] = [
 interface SidebarUser {
   login: string;
   avatarUrl: string | null;
+  plan: PlanTier;
+  isAdmin: boolean;
+  capacityPct: number;
 }
 
 /**
@@ -117,8 +130,53 @@ export function AppSidebar({
           })}
         </nav>
 
-        {/* Profile + sign out */}
+        {/* Plan + capacity + profile */}
         <div className="mt-auto border-t border-[var(--color-border)] px-2 pt-3">
+          {/* Capacity microbar (linked to Plan tab). */}
+          <Link
+            href={"/settings?tab=plan" as Route}
+            className="mb-2 flex flex-col gap-1.5 rounded-[var(--radius-sm)] px-3 py-2 transition-colors hover:bg-[var(--color-surface-elevated)]/60"
+          >
+            <div className="flex items-center justify-between text-xs">
+              <span
+                className={cn(
+                  "rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider",
+                  user.plan === "free"
+                    ? "border-[var(--color-border)] text-[var(--color-muted)]"
+                    : "border-[var(--color-accent)]/40 bg-[var(--color-accent)]/10 text-[var(--color-accent)]",
+                )}
+              >
+                {PLAN_LIMITS[user.plan].label}
+              </span>
+              <span className="text-[var(--color-muted)]">
+                {Math.round(user.capacityPct)}%
+              </span>
+            </div>
+            <div className="h-1 overflow-hidden rounded-full bg-[var(--color-background)]">
+              <div
+                className={cn(
+                  "h-full rounded-full",
+                  user.capacityPct >= 100
+                    ? "bg-[var(--color-danger)]"
+                    : user.capacityPct > 80
+                      ? "bg-[#eab308]"
+                      : "bg-[var(--color-accent)]",
+                )}
+                style={{ width: `${Math.max(2, Math.min(100, user.capacityPct))}%` }}
+              />
+            </div>
+          </Link>
+
+          {user.isAdmin && (
+            <Link
+              href={"/admin" as Route}
+              className="mb-1 flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)]/60 hover:text-[var(--color-foreground)]"
+            >
+              <Shield className="size-4" />
+              Admin
+            </Link>
+          )}
+
           <button
             type="button"
             onClick={() => setProfileOpen((v) => !v)}

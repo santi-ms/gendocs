@@ -52,10 +52,13 @@ export async function GET(req: Request) {
   return NextResponse.json({
     ready: true,
     accountLogin: installation.accountLogin,
+    userPlan: auth.user.plan,
     repos: repos.map((r) => ({
       id: r.id,
       fullName: r.fullName,
       language: r.language,
+      docProfile: r.docProfile,
+      overLimit: r.overLimit,
     })),
   });
 }

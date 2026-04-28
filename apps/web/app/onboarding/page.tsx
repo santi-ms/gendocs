@@ -58,7 +58,7 @@ export default async function OnboardingPage({ searchParams }: PageProps) {
       <div className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="border-b border-[var(--color-border)] px-6 py-5">
           <h1 className="text-xl font-semibold tracking-tight text-[var(--color-foreground)]">
-            Pick a documentation language
+            Configure your repos
           </h1>
           <p className="mt-1.5 text-sm text-[var(--color-muted)]">
             {installation ? (
@@ -70,22 +70,28 @@ export default async function OnboardingPage({ searchParams }: PageProps) {
                 .{" "}
               </>
             ) : null}
-            Gendocs will write docs in the language you choose. Pick{" "}
-            <span className="font-mono">Auto</span> to let it detect from your README.
+            Pick a plan, then choose the language and depth for each repo.
           </p>
         </div>
         {installation && repos.length > 0 ? (
           <OnboardingForm
             ready
             accountLogin={installation.accountLogin}
+            userPlan={user.plan}
             repos={repos.map((r) => ({
               id: r.id,
               fullName: r.fullName,
               language: r.language,
+              docProfile: r.docProfile,
+              overLimit: r.overLimit,
             }))}
           />
         ) : (
-          <OnboardingForm ready={false} installationId={installationId} />
+          <OnboardingForm
+            ready={false}
+            installationId={installationId}
+            userPlan={user.plan}
+          />
         )}
       </div>
     </div>

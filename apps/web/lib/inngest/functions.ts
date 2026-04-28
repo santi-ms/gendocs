@@ -1,11 +1,19 @@
 import { detectRepoLanguage, runInit, runUpdate } from "@gendocs/runner";
 import type { DocLanguage } from "@gendocs/core";
 
-import { findRepoByFullName, setRepoLanguage } from "@/lib/db/repository";
-import { completeJob, startJob } from "@/lib/db/repository";
+import {
+  addCostToCurrentPeriod,
+  completeJob,
+  ensureCurrentUsagePeriod,
+  findRepoByFullName,
+  findUserForRepo,
+  setRepoLanguage,
+  startJob,
+} from "@/lib/db/repository";
 import { getInstallationOctokit, getInstallationToken } from "@/lib/github/app";
 import { cleanupRepo, cloneRepoAtSha } from "@/lib/github/clone";
 import { pushAndOpenPR } from "@/lib/github/pr";
+import { isOverCapacity, PLAN_LIMITS } from "@/lib/plans";
 
 import { inngest } from "./client";
 
@@ -28,6 +36,7 @@ export const docUpdateFn = inngest.createFunction(
     // our DB yet (e.g. webhook arrived before the install event was processed),
     // we still run — but skip job tracking.
     const repoRow = await findRepoByFullName(repoFullName);
+    const ownerUser = await findUserForRepo(repoFullName);
 
     if (repoRow) {
       await startJob({
@@ -37,6 +46,46 @@ export const docUpdateFn = inngest.createFunction(
         fromSha: fromSha || null,
         toSha,
       });
+    }
+
+    // ── Plan gates ─────────────────────────────────────────────────────────
+    // Repo flagged over the plan's repo cap → skip with a stable reason.
+    if (repoRow?.overLimit) {
+      logger.info({ repoFullName }, "skipping: repo over plan limit");
+      if (repoRow) {
+        await completeJob({
+          inngestRunId: runId,
+          status: "skipped",
+          skipReason: "over-repo-limit",
+        });
+      }
+      return { skipped: true as const, reason: "over-repo-limit" };
+    }
+
+    // Capacity gate (Claude.ai-style soft cap): if the owner's current
+    // month is already at or past their plan's USD budget, refuse new
+    // jobs. The job that *crosses* the line is allowed through (we check
+    // before the cost is added), so users always see a finished run for
+    // the commit that exhausted them.
+    if (ownerUser) {
+      const period = await ensureCurrentUsagePeriod(ownerUser.id);
+      const limits = PLAN_LIMITS[ownerUser.plan];
+      if (
+        isOverCapacity({
+          costUsdAccumulated: period.costUsdAccumulated,
+          capacityUsd: limits.capacityUsd,
+        })
+      ) {
+        logger.info({ repoFullName, plan: ownerUser.plan }, "skipping: over capacity");
+        if (repoRow) {
+          await completeJob({
+            inngestRunId: runId,
+            status: "skipped",
+            skipReason: "over-capacity",
+          });
+        }
+        return { skipped: true as const, reason: "over-capacity" };
+      }
     }
 
     try {
@@ -68,15 +117,22 @@ export const docUpdateFn = inngest.createFunction(
             }
           }
 
+          const docProfile = repoRow?.docProfile;
           const { patch } =
             fullRebuild || !fromSha
-              ? await runInit({ repoPath, persistArtifacts: false, languageOverride })
+              ? await runInit({
+                  repoPath,
+                  persistArtifacts: false,
+                  languageOverride,
+                  docProfile,
+                })
               : await runUpdate({
                   repoPath,
                   fromSha,
                   toSha,
                   persistArtifacts: false,
                   languageOverride,
+                  docProfile,
                 });
 
           if (patch.changes.length === 0) {
@@ -132,6 +188,15 @@ export const docUpdateFn = inngest.createFunction(
             costUsd: result.cost,
           });
         }
+      }
+
+      // Roll the actual LLM spend into the owner's monthly capacity. We
+      // count both succeeded and skipped (skipped jobs that ran prompts
+      // before deciding "no changes" still spent tokens). A skipped job
+      // that bailed out before the LLM (e.g. no-doc-changes after planning)
+      // reports cost=null which we treat as 0.
+      if (ownerUser && typeof result.cost === "number" && result.cost > 0) {
+        await addCostToCurrentPeriod({ userId: ownerUser.id, costUsd: result.cost });
       }
 
       return result;

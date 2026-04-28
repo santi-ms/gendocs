@@ -21,9 +21,14 @@ export function useSidebarToggle(): SidebarToggle {
   return useContext(Ctx) ?? { open: false, setOpen: () => undefined };
 }
 
+import type { PlanTier } from "@/lib/db/schema";
+
 interface AppShellUser {
   login: string;
   avatarUrl: string | null;
+  plan: PlanTier;
+  isAdmin: boolean;
+  capacityPct: number;
 }
 
 /**
