@@ -38,51 +38,65 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           \echo --- Tables in public ---
           \dt public.*
-          \echo --- installations columns ---
-          SELECT column_name, data_type, is_nullable
-          FROM information_schema.columns
-          WHERE table_schema='public' AND table_name='installations'
-          ORDER BY ordinal_position;
           SQL
 
-      - name: Apply 0001_add_auth.sql
+      - name: Apply migrations in order
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
-            -f apps/web/lib/db/migrations/0001_add_auth.sql
+          set -euo pipefail
+          for f in $(ls apps/web/lib/db/migrations/*.sql | sort); do
+            echo "::group::Applying $f"
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
+            echo "::endgroup::"
+          done
+
+      # One-shot bootstrap: keep the project owner flagged as admin so they
+      # can reach /admin without a manual SQL round-trip. Idempotent — the
+      # WHERE clause makes it a no-op once is_admin is true. Safe to keep
+      # in the workflow long-term.
+      - name: Bootstrap project-owner admin
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          UPDATE users
+          SET is_admin = true
+          WHERE login = 'santi-ms' AND is_admin = false;
+          SQL
 
       - name: Verify schema
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-          SELECT
-            to_regclass('public.users')      AS users_tbl,
-            to_regclass('public.sessions')   AS sessions_tbl,
-            (SELECT count(*)
-             FROM information_schema.columns
-             WHERE table_name='installations' AND column_name='user_id') AS user_id_col;
+          \echo --- public tables ---
+          SELECT to_regclass('public.users')              AS users,
+                 to_regclass('public.sessions')           AS sessions,
+                 to_regclass('public.installations')      AS installations,
+                 to_regclass('public.repos')              AS repos,
+                 to_regclass('public.jobs')               AS jobs,
+                 to_regclass('public.redemption_codes')   AS redemption_codes,
+                 to_regclass('public.redemptions')        AS redemptions,
+                 to_regclass('public.usage_periods')      AS usage_periods;
           \echo --- users columns ---
           SELECT column_name, data_type, is_nullable
           FROM information_schema.columns
           WHERE table_schema='public' AND table_name='users'
           ORDER BY ordinal_position;
-          \echo --- sessions columns ---
+          \echo --- repos columns ---
           SELECT column_name, data_type, is_nullable
           FROM information_schema.columns
-          WHERE table_schema='public' AND table_name='sessions'
+          WHERE table_schema='public' AND table_name='repos'
           ORDER BY ordinal_position;
-          \echo --- installations.user_id ---
-          SELECT column_name, data_type, is_nullable
-          FROM information_schema.columns
-          WHERE table_schema='public' AND table_name='installations'
-            AND column_name='user_id';
-          \echo --- row counts (should be unchanged from pre-check) ---
+          \echo --- admin count (should be ≥ 1 after bootstrap) ---
+          SELECT count(*) AS admins FROM users WHERE is_admin = true;
+          \echo --- row counts ---
           SELECT
-            (SELECT count(*) FROM installations) AS installations,
-            (SELECT count(*) FROM repos)         AS repos,
-            (SELECT count(*) FROM jobs)          AS jobs,
-            (SELECT count(*) FROM users)         AS users,
-            (SELECT count(*) FROM sessions)      AS sessions;
+            (SELECT count(*) FROM users)            AS users,
+            (SELECT count(*) FROM installations)    AS installations,
+            (SELECT count(*) FROM repos)            AS repos,
+            (SELECT count(*) FROM jobs)             AS jobs,
+            (SELECT count(*) FROM redemption_codes) AS codes,
+            (SELECT count(*) FROM usage_periods)    AS periods;
           SQL
