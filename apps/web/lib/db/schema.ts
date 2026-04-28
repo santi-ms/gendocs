@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   doublePrecision,
   index,
   integer,
@@ -11,6 +12,9 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+
+export const planTiers = ["free", "pro", "max"] as const;
+export type PlanTier = (typeof planTiers)[number];
 
 /**
  * Authenticated end-user. One row per GitHub account that ever signed in.
@@ -24,6 +28,9 @@ export const users = pgTable(
     githubUserId: bigint("github_user_id", { mode: "number" }).notNull(),
     login: text("login").notNull(),
     avatarUrl: text("avatar_url"),
+    plan: text("plan", { enum: planTiers }).notNull().default("free"),
+    planUpdatedAt: timestamp("plan_updated_at", { withTimezone: true }),
+    isAdmin: boolean("is_admin").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -90,6 +97,9 @@ export const installations = pgTable(
 export const repoLanguages = ["auto", "en", "es", "pt"] as const;
 export type RepoLanguage = (typeof repoLanguages)[number];
 
+export const docProfiles = ["minimal", "basic", "standard", "detailed"] as const;
+export type DocProfile = (typeof docProfiles)[number];
+
 export const repos = pgTable(
   "repos",
   {
@@ -105,6 +115,19 @@ export const repos = pgTable(
      * Resolved to a concrete value (`en`/`es`/`pt`) once detected.
      */
     language: text("language", { enum: repoLanguages }).notNull().default("auto"),
+    /**
+     * Documentation depth profile. Drives how many pages the runner emits and
+     * which prompt variant it uses. Default `standard` matches pre-profile
+     * behavior; `minimal`/`basic` keep Free-tier costs low, `detailed` adds
+     * architecture + ADR pages and is meant for paid tiers.
+     */
+    docProfile: text("doc_profile", { enum: docProfiles }).notNull().default("standard"),
+    /**
+     * True when this repo connected after the user already hit their plan's
+     * `repos` limit. Webhook flags it so we don't run jobs for it; the row
+     * stays around so we can re-enable on upgrade.
+     */
+    overLimit: boolean("over_limit").notNull().default(false),
     /** Set when the user removes access to this repo. NULL while active. */
     disconnectedAt: timestamp("disconnected_at", { withTimezone: true }),
     connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
@@ -159,6 +182,84 @@ export const jobs = pgTable(
 );
 
 /**
+ * One-shot redeemable codes that grant a plan. Created from the admin panel
+ * (or seeded via SQL) and consumed by the user via /api/me/redeem-code.
+ */
+export const redemptionCodes = pgTable(
+  "redemption_codes",
+  {
+    id: serial("id").primaryKey(),
+    /** Human-friendly code, e.g. `PRO-LAUNCH-AB12`. Case-insensitive lookup. */
+    code: text("code").notNull(),
+    /** Plan granted on successful redemption. */
+    grantsPlan: text("grants_plan", { enum: planTiers }).notNull(),
+    /** How many users may redeem this code total. */
+    maxUses: integer("max_uses").notNull().default(1),
+    /** Bumped on each successful redemption. */
+    usesCount: integer("uses_count").notNull().default(0),
+    /** NULL = no expiry. */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Admin who created the code; nullable to grandfather seed scripts. */
+    createdByUserId: integer("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+  },
+  (t) => ({
+    codeIdx: uniqueIndex("redemption_codes_code_idx").on(t.code),
+  }),
+);
+
+/**
+ * Audit row: which user redeemed which code and when. The UNIQUE constraint
+ * on `(code_id, user_id)` is what stops a single user from cashing the same
+ * code twice (even on a multi-use code).
+ */
+export const redemptions = pgTable(
+  "redemptions",
+  {
+    id: serial("id").primaryKey(),
+    codeId: integer("code_id")
+      .notNull()
+      .references(() => redemptionCodes.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    redeemedAt: timestamp("redeemed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    codeUserIdx: uniqueIndex("redemptions_code_user_idx").on(t.codeId, t.userId),
+    userIdx: index("redemptions_user_idx").on(t.userId),
+  }),
+);
+
+/**
+ * Per-user monthly billing-style window. One row per (user, periodStart).
+ * Job completion handlers add to `costUsdAccumulated`; the plan-capacity
+ * gate reads it before enqueueing. Lazily upserted on first read of the
+ * current month — no cron required.
+ */
+export const usagePeriods = pgTable(
+  "usage_periods",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** First instant of the month, UTC. Used as the period key. */
+    periodStart: timestamp("period_start", { withTimezone: true }).notNull(),
+    /** First instant of the next month, UTC. Convenience for resetsAt UI. */
+    periodEnd: timestamp("period_end", { withTimezone: true }).notNull(),
+    costUsdAccumulated: doublePrecision("cost_usd_accumulated").notNull().default(0),
+    jobsCount: integer("jobs_count").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    userPeriodIdx: uniqueIndex("usage_periods_user_period_idx").on(t.userId, t.periodStart),
+  }),
+);
+
+/**
  * Helpful aggregates exposed via raw SQL when needed (e.g. dashboard metrics).
  * Kept as a string so we don't have to maintain a typed builder for it yet.
  */
@@ -174,3 +275,7 @@ export type Repo = typeof repos.$inferSelect;
 export type NewRepo = typeof repos.$inferInsert;
 export type Job = typeof jobs.$inferSelect;
 export type NewJob = typeof jobs.$inferInsert;
+export type RedemptionCode = typeof redemptionCodes.$inferSelect;
+export type NewRedemptionCode = typeof redemptionCodes.$inferInsert;
+export type Redemption = typeof redemptions.$inferSelect;
+export type UsagePeriod = typeof usagePeriods.$inferSelect;

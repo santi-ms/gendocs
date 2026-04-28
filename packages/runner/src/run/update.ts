@@ -11,7 +11,8 @@ import { runMap } from "../steps/map";
 import { runPlan } from "../steps/plan";
 import { runWrite } from "../steps/write";
 import type { RunResult } from "./types";
-import type { DocLanguage, GendocsConfig } from "@gendocs/core";
+import type { DocLanguage, DocProfile, GendocsConfig } from "@gendocs/core";
+import { applyDocProfileToUpdate } from "../lib/profile";
 
 export interface RunUpdateOptions {
   repoPath: string;
@@ -24,6 +25,8 @@ export interface RunUpdateOptions {
   persistArtifacts?: boolean;
   /** See {@link RunInitOptions.languageOverride}. */
   languageOverride?: Exclude<DocLanguage, "auto">;
+  /** See {@link RunInitOptions.docProfile}. */
+  docProfile?: DocProfile;
 }
 
 export async function runUpdate(opts: RunUpdateOptions): Promise<RunResult> {
@@ -60,13 +63,18 @@ export async function runUpdate(opts: RunUpdateOptions): Promise<RunResult> {
     logger,
   });
 
-  const changeSet = await runPlan({
+  const rawChangeSet = await runPlan({
     fileChanges,
     fromSha: opts.fromSha,
     toSha: opts.toSha,
     docMap,
     config,
     logger,
+  });
+  const changeSet = applyDocProfileToUpdate({
+    changeSet: rawChangeSet,
+    docProfile: opts.docProfile ?? "standard",
+    outputDir: config.output.dir,
   });
 
   const patch = await runGenerate({

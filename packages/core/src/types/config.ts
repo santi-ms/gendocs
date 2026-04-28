@@ -10,6 +10,17 @@ export type DocStyle = "concise" | "detailed";
  * values are persisted on the repo row so subsequent runs skip detection.
  */
 export type DocLanguage = "auto" | "en" | "es" | "pt";
+/**
+ * Documentation depth profile, billed against the user's monthly capacity.
+ *  - minimal: a single polished overview page. Cheapest.
+ *  - basic: overview + one top-level summary. Mid.
+ *  - standard: overview + one page per top-level module (current default).
+ *  - detailed: standard + architecture/decision pages (gated to paid plans).
+ *
+ * Resolved to a concrete value by the SaaS layer (from the `repos.doc_profile`
+ * column) and forwarded to the runner. CLI consumers default to `standard`.
+ */
+export type DocProfile = "minimal" | "basic" | "standard" | "detailed";
 export type PrStrategy = "rolling" | "per-merge";
 export type ModelProvider = "anthropic";
 

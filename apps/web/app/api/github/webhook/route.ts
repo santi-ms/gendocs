@@ -3,12 +3,17 @@ import { Webhooks } from "@octokit/webhooks";
 import { getInstallationOctokit } from "@/lib/github/app";
 import { inngest } from "@/lib/inngest/client";
 import {
+  countActiveReposForUser,
   findInstallationByGithubId,
   markInstallationUninstalled,
   markRepoDisconnected,
   upsertInstallation,
   upsertRepo,
 } from "@/lib/db/repository";
+import { getDb } from "@/lib/db/client";
+import { installations, users } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { PLAN_LIMITS } from "@/lib/plans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -152,17 +157,36 @@ export async function POST(req: Request): Promise<Response> {
  * For a list of repos coming from a `installation` or `installation_repositories`
  * event, fetch each one's default branch + HEAD via the API, persist the row,
  * and enqueue a full-rebuild Inngest event so the worker generates docs.
+ *
+ * Plan-aware: repos that would push the owner past their plan's repo cap are
+ * stored with `over_limit = true` and we skip the init job for them. They
+ * stay around so an upgrade can re-enable them without the user having to
+ * reinstall on GitHub.
  */
 async function recordReposAndDispatchInits(
   installationRowId: number,
   githubInstallationId: number,
-  repos: Array<{ full_name: string; name: string }>,
+  repoList: Array<{ full_name: string; name: string }>,
 ): Promise<string[]> {
-  if (repos.length === 0) return [];
+  if (repoList.length === 0) return [];
   const octokit = await getInstallationOctokit(githubInstallationId);
   const queued: string[] = [];
 
-  for (const r of repos) {
+  // Resolve the install owner so we can apply per-user repo caps. Orphan
+  // installs (legacy / pre-auth) get the default Free cap.
+  const db = getDb();
+  const [ownerRow] = await db
+    .select({ user: users })
+    .from(installations)
+    .innerJoin(users, eq(installations.userId, users.id))
+    .where(eq(installations.id, installationRowId))
+    .limit(1);
+  const ownerUser = ownerRow?.user ?? null;
+  const planLimits = ownerUser ? PLAN_LIMITS[ownerUser.plan] : PLAN_LIMITS.free;
+  const initialDocProfile = planLimits.defaultProfile;
+  let activeCount = ownerUser ? await countActiveReposForUser(ownerUser.id) : 0;
+
+  for (const r of repoList) {
     const [owner, repoName] = r.full_name.split("/") as [string, string];
     try {
       const meta = await octokit.request("GET /repos/{owner}/{repo}", {
@@ -176,12 +200,24 @@ async function recordReposAndDispatchInits(
         branch: defaultBranch,
       });
 
+      const wouldExceed = ownerUser ? activeCount >= planLimits.repos : false;
+
       await upsertRepo({
         installationId: installationRowId,
         fullName: r.full_name,
         defaultBranch,
+        overLimit: wouldExceed,
+        initialDocProfile,
       });
 
+      if (wouldExceed) {
+        // Skip the init — the user needs to upgrade or disconnect another
+        // repo before this one runs. The repo row exists so it shows up
+        // in the dashboard with the over-limit indicator.
+        continue;
+      }
+
+      activeCount += 1;
       await inngest.send({
         name: "github/repo-changed",
         data: {

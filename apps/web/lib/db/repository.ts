@@ -1,15 +1,22 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull, lt, sql } from "drizzle-orm";
+
+import { currentPeriodBounds } from "@/lib/plans";
 
 import { getDb } from "./client";
 import {
   installations,
   jobs,
+  redemptionCodes,
+  redemptions,
   repos,
   sessions,
+  usagePeriods,
   users,
+  type DocProfile,
   type JobKind,
   type JobStatus,
   type NewSession,
+  type PlanTier,
   type RepoLanguage,
 } from "./schema";
 
@@ -206,21 +213,30 @@ export async function upsertRepo(args: {
   installationId: number;
   fullName: string;
   defaultBranch: string;
+  /** Webhook decides this based on the owner's plan + current repo count. */
+  overLimit?: boolean;
+  /** Initial profile, set on insert only. Subsequent edits go via setRepoDocProfile. */
+  initialDocProfile?: DocProfile;
 }) {
   const db = getDb();
+  const insertValues: typeof repos.$inferInsert = {
+    installationId: args.installationId,
+    fullName: args.fullName,
+    defaultBranch: args.defaultBranch,
+    overLimit: args.overLimit ?? false,
+  };
+  if (args.initialDocProfile) insertValues.docProfile = args.initialDocProfile;
+
   const [row] = await db
     .insert(repos)
-    .values({
-      installationId: args.installationId,
-      fullName: args.fullName,
-      defaultBranch: args.defaultBranch,
-    })
+    .values(insertValues)
     .onConflictDoUpdate({
       target: repos.fullName,
       set: {
         installationId: args.installationId,
         defaultBranch: args.defaultBranch,
         disconnectedAt: null,
+        // overLimit/docProfile are sticky on conflict — only set on insert.
       },
     })
     .returning();
@@ -578,4 +594,241 @@ export async function completeJob(args: {
       completedAt: new Date(),
     })
     .where(eq(jobs.inngestRunId, args.inngestRunId));
+}
+
+/* ---------- Plan / usage / redemption ---------- */
+
+/**
+ * Lazily upsert the current month's usage period for a user. Returns the
+ * row. Cheap (one SQL round-trip via UPSERT), safe to call before every
+ * job-pre-flight check.
+ */
+export async function ensureCurrentUsagePeriod(userId: number) {
+  const db = getDb();
+  const { start, end } = currentPeriodBounds();
+  const [row] = await db
+    .insert(usagePeriods)
+    .values({ userId, periodStart: start, periodEnd: end })
+    .onConflictDoNothing({ target: [usagePeriods.userId, usagePeriods.periodStart] })
+    .returning();
+  if (row) return row;
+  const [existing] = await db
+    .select()
+    .from(usagePeriods)
+    .where(and(eq(usagePeriods.userId, userId), eq(usagePeriods.periodStart, start)))
+    .limit(1);
+  return existing!;
+}
+
+/**
+ * Add the cost of a finished job to the user's current period. Called from
+ * the job-completion path; safe to call multiple times because each
+ * Inngest run only completes once.
+ */
+export async function addCostToCurrentPeriod(args: { userId: number; costUsd: number }) {
+  const db = getDb();
+  await ensureCurrentUsagePeriod(args.userId);
+  const { start } = currentPeriodBounds();
+  await db
+    .update(usagePeriods)
+    .set({
+      costUsdAccumulated: sql`${usagePeriods.costUsdAccumulated} + ${args.costUsd}`,
+      jobsCount: sql`${usagePeriods.jobsCount} + 1`,
+    })
+    .where(and(eq(usagePeriods.userId, args.userId), eq(usagePeriods.periodStart, start)));
+}
+
+/**
+ * Resolve the owning user for a repo by joining through installations.
+ * Returns null for orphan installs (legacy / pre-auth) — callers should
+ * skip enforcement in that case rather than refuse outright.
+ */
+export async function findUserForRepo(fullName: string) {
+  const db = getDb();
+  const [row] = await db
+    .select({ user: users })
+    .from(repos)
+    .innerJoin(installations, eq(repos.installationId, installations.id))
+    .innerJoin(users, eq(installations.userId, users.id))
+    .where(eq(repos.fullName, fullName))
+    .limit(1);
+  return row?.user ?? null;
+}
+
+/**
+ * How many active (non-disconnected) repos this user has across all their
+ * installations. Drives the "X / Y repos used" UI and the over-limit flag
+ * applied at webhook time.
+ */
+export async function countActiveReposForUser(userId: number): Promise<number> {
+  const db = getDb();
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(repos)
+    .innerJoin(installations, eq(repos.installationId, installations.id))
+    .where(
+      and(
+        eq(installations.userId, userId),
+        isNull(repos.disconnectedAt),
+        eq(repos.overLimit, false),
+      ),
+    );
+  return row?.count ?? 0;
+}
+
+/** Switch a user's plan. Stamps `plan_updated_at`. */
+export async function setUserPlan(args: { userId: number; plan: PlanTier }) {
+  const db = getDb();
+  await db
+    .update(users)
+    .set({ plan: args.plan, planUpdatedAt: new Date() })
+    .where(eq(users.id, args.userId));
+}
+
+/**
+ * On upgrade, walk the user's `over_limit` repos in connection order and
+ * un-flag the first N that fit under the new plan's repo cap. Idempotent.
+ */
+export async function clearOverLimitReposUpToCap(args: {
+  userId: number;
+  newRepoCap: number;
+}) {
+  const db = getDb();
+  const active = await countActiveReposForUser(args.userId);
+  const slots = Math.max(0, args.newRepoCap - active);
+  if (slots <= 0) return 0;
+
+  const overLimitRows = await db
+    .select({ id: repos.id })
+    .from(repos)
+    .innerJoin(installations, eq(repos.installationId, installations.id))
+    .where(
+      and(
+        eq(installations.userId, args.userId),
+        eq(repos.overLimit, true),
+        isNull(repos.disconnectedAt),
+      ),
+    )
+    .orderBy(repos.connectedAt)
+    .limit(slots);
+  if (overLimitRows.length === 0) return 0;
+
+  const ids = overLimitRows.map((r) => r.id);
+  await db.update(repos).set({ overLimit: false }).where(inArray(repos.id, ids));
+  return ids.length;
+}
+
+/**
+ * Idempotent code redemption. Atomic via the UNIQUE on `(code_id, user_id)`
+ * — concurrent redeems by the same user collapse into a single insert.
+ *
+ * Errors:
+ *  - "invalid_code"      lookup failed
+ *  - "expired"           past expires_at
+ *  - "exhausted"         uses_count >= max_uses
+ *  - "already_redeemed"  this user already redeemed this code
+ */
+export async function redeemCode(args: { code: string; userId: number }): Promise<
+  | { ok: true; plan: PlanTier }
+  | { ok: false; error: "invalid_code" | "expired" | "exhausted" | "already_redeemed" }
+> {
+  const db = getDb();
+  const trimmed = args.code.trim();
+  if (!trimmed) return { ok: false, error: "invalid_code" };
+
+  const [code] = await db
+    .select()
+    .from(redemptionCodes)
+    .where(ilike(redemptionCodes.code, trimmed))
+    .limit(1);
+  if (!code) return { ok: false, error: "invalid_code" };
+
+  if (code.expiresAt && code.expiresAt.getTime() < Date.now()) {
+    return { ok: false, error: "expired" };
+  }
+  if (code.usesCount >= code.maxUses) {
+    return { ok: false, error: "exhausted" };
+  }
+
+  // Insert the redemption row first; the UNIQUE collapses concurrent
+  // attempts. If insert hit the constraint, this user already redeemed
+  // this code.
+  try {
+    await db.insert(redemptions).values({ codeId: code.id, userId: args.userId });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (/unique|duplicate/i.test(msg)) {
+      return { ok: false, error: "already_redeemed" };
+    }
+    throw err;
+  }
+
+  // Bump uses_count gated on max_uses to prevent races between two
+  // different users redeeming the last slot.
+  const bumped = await db
+    .update(redemptionCodes)
+    .set({ usesCount: sql`${redemptionCodes.usesCount} + 1` })
+    .where(and(eq(redemptionCodes.id, code.id), lt(redemptionCodes.usesCount, code.maxUses)))
+    .returning({ id: redemptionCodes.id });
+
+  if (bumped.length === 0) {
+    // Lost the race — back out the redemption row so the slot stays
+    // closed and the user can retry with a different code.
+    await db
+      .delete(redemptions)
+      .where(and(eq(redemptions.codeId, code.id), eq(redemptions.userId, args.userId)));
+    return { ok: false, error: "exhausted" };
+  }
+
+  await setUserPlan({ userId: args.userId, plan: code.grantsPlan });
+  return { ok: true, plan: code.grantsPlan };
+}
+
+/* ---------- Admin ---------- */
+
+export async function listAllUsersForAdmin(limit = 100) {
+  const db = getDb();
+  return db.select().from(users).orderBy(desc(users.createdAt)).limit(limit);
+}
+
+export async function listAllCodesForAdmin(limit = 100) {
+  const db = getDb();
+  return db
+    .select()
+    .from(redemptionCodes)
+    .orderBy(desc(redemptionCodes.createdAt))
+    .limit(limit);
+}
+
+export async function createRedemptionCode(args: {
+  code: string;
+  grantsPlan: PlanTier;
+  maxUses: number;
+  expiresAt: Date | null;
+  createdByUserId: number;
+}) {
+  const db = getDb();
+  const [row] = await db
+    .insert(redemptionCodes)
+    .values({
+      code: args.code,
+      grantsPlan: args.grantsPlan,
+      maxUses: args.maxUses,
+      expiresAt: args.expiresAt,
+      createdByUserId: args.createdByUserId,
+    })
+    .returning();
+  return row!;
+}
+
+export async function deleteRedemptionCode(codeId: number) {
+  const db = getDb();
+  await db.delete(redemptionCodes).where(eq(redemptionCodes.id, codeId));
+}
+
+/* ---------- Doc profile ---------- */
+
+export async function setRepoDocProfile(repoId: number, docProfile: DocProfile) {
+  const db = getDb();
+  await db.update(repos).set({ docProfile }).where(eq(repos.id, repoId));
 }

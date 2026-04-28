@@ -3,17 +3,21 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import { requireUserOr401 } from "@/lib/auth";
 import { getDb } from "@/lib/db/client";
-import { setRepoLanguage } from "@/lib/db/repository";
+import { setRepoDocProfile, setRepoLanguage } from "@/lib/db/repository";
 import {
+  docProfiles,
   installations,
   repoLanguages,
   repos,
+  type DocProfile,
   type RepoLanguage,
 } from "@/lib/db/schema";
+import { PLAN_LIMITS } from "@/lib/plans";
 
 interface RepoChoice {
   repoId: number;
   language: RepoLanguage;
+  docProfile?: DocProfile;
 }
 
 /**
@@ -54,8 +58,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  for (const { repoId, language } of choices) {
+  // Validate every chosen profile against the user's plan before mutating
+  // anything — partial writes are confusing for the form.
+  const limits = PLAN_LIMITS[auth.user.plan];
+  for (const c of choices) {
+    if (c.docProfile && !limits.allowedProfiles.includes(c.docProfile)) {
+      return NextResponse.json(
+        { error: `${c.docProfile} requires a paid plan` },
+        { status: 403 },
+      );
+    }
+  }
+
+  for (const { repoId, language, docProfile } of choices) {
     await setRepoLanguage(repoId, language);
+    if (docProfile) await setRepoDocProfile(repoId, docProfile);
   }
 
   return NextResponse.json({ ok: true });
@@ -72,6 +89,7 @@ function parseBody(input: unknown): RepoChoice[] | string {
     if (!r || typeof r !== "object") return "Each repo entry must be an object";
     const repoId = (r as { repoId?: unknown }).repoId;
     const language = (r as { language?: unknown }).language;
+    const docProfile = (r as { docProfile?: unknown }).docProfile;
     if (typeof repoId !== "number" || !Number.isInteger(repoId) || repoId <= 0) {
       return "repoId must be a positive integer";
     }
@@ -81,7 +99,17 @@ function parseBody(input: unknown): RepoChoice[] | string {
     ) {
       return `language must be one of: ${repoLanguages.join(", ")}`;
     }
-    out.push({ repoId, language: language as RepoLanguage });
+    let parsedProfile: DocProfile | undefined;
+    if (docProfile !== undefined) {
+      if (
+        typeof docProfile !== "string" ||
+        !(docProfiles as readonly string[]).includes(docProfile)
+      ) {
+        return `docProfile must be one of: ${docProfiles.join(", ")}`;
+      }
+      parsedProfile = docProfile as DocProfile;
+    }
+    out.push({ repoId, language: language as RepoLanguage, docProfile: parsedProfile });
   }
   return out;
 }

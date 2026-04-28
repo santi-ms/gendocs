@@ -9,7 +9,8 @@ import { runIndex } from "../steps/index";
 import { buildInitPlan } from "../steps/plan";
 import { runWrite } from "../steps/write";
 import type { RunResult } from "./types";
-import type { DocChange, DocLanguage, GendocsConfig } from "@gendocs/core";
+import type { DocChange, DocLanguage, DocProfile, GendocsConfig } from "@gendocs/core";
+import { applyDocProfileToInitPlan } from "../lib/profile";
 
 export interface RunInitOptions {
   repoPath: string;
@@ -24,6 +25,12 @@ export interface RunInitOptions {
    * the `repos.language` row (the user's choice in onboarding).
    */
   languageOverride?: Exclude<DocLanguage, "auto">;
+  /**
+   * Doc-depth profile. Caps how many pages we generate during init. CLI
+   * runs default to `standard` (no filtering). SaaS layer forwards the
+   * `repos.doc_profile` column.
+   */
+  docProfile?: DocProfile;
 }
 
 export async function runInit(opts: RunInitOptions): Promise<RunResult> {
@@ -55,8 +62,15 @@ export async function runInit(opts: RunInitOptions): Promise<RunResult> {
   });
   if (persist) await persistIndex(absolutePath, index);
 
-  const changeSet = buildInitPlan({ index, config });
-  logger.done("planning", `${changeSet.affectedDocs.length} doc(s) to create`);
+  const rawChangeSet = buildInitPlan({ index, config });
+  const changeSet = applyDocProfileToInitPlan({
+    changeSet: rawChangeSet,
+    docProfile: opts.docProfile ?? "standard",
+  });
+  logger.done(
+    "planning",
+    `${changeSet.affectedDocs.length} doc(s) to create [profile=${opts.docProfile ?? "standard"}]`,
+  );
 
   const patch = await runGenerate({
     absoluteRepoPath: absolutePath,

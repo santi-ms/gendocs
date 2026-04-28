@@ -32,7 +32,10 @@ export const config = {
     "/activity/:path*",
     "/usage/:path*",
     "/settings/:path*",
+    "/admin/:path*",
     "/api/onboarding/:path*",
     "/api/repos/:path*",
+    "/api/me/:path*",
+    "/api/admin/:path*",
   ],
 };
