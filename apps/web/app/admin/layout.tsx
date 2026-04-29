@@ -22,6 +22,7 @@ export default async function AdminLayout({
         </Link>
         <nav className="flex items-center gap-5 text-sm">
           <AdminLink href={"/admin" as Route}>Overview</AdminLink>
+          <AdminLink href={"/admin/health" as Route}>Health</AdminLink>
           <AdminLink href={"/admin/codes" as Route}>Codes</AdminLink>
           <AdminLink href={"/admin/users" as Route}>Users</AdminLink>
           <Link

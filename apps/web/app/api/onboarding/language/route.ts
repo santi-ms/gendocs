@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { requireUserOr401 } from "@/lib/auth";
+import { assertSameOrigin } from "@/lib/auth/csrf";
 import { getDb } from "@/lib/db/client";
 import { setRepoDocProfile, setRepoLanguage } from "@/lib/db/repository";
 import {
@@ -31,6 +32,8 @@ interface RepoChoice {
  * must belong to an installation owned by the caller (403 otherwise).
  */
 export async function POST(req: Request) {
+  const csrf = assertSameOrigin(req);
+  if (csrf) return csrf;
   const auth = await requireUserOr401();
   if (auth.error) return auth.error;
 

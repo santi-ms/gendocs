@@ -16,12 +16,28 @@ import type { ChangeSet, DocProfile } from "@gendocs/core";
  * to a single entry point so we can change the heuristic without touching
  * the planner.
  */
+/**
+ * Hard cap on docs generated in a single job, regardless of profile. Without
+ * this a 500-file monorepo can fan out to ~50 LLM calls in one init and
+ * blow past the user's monthly capacity in a single run. 30 covers virtually
+ * every realistic repo while still bounding the worst case.
+ */
+const MAX_DOCS_PER_JOB = 30;
+
 export function applyDocProfileToInitPlan(args: {
   changeSet: ChangeSet;
   docProfile: DocProfile;
 }): ChangeSet {
   const { changeSet, docProfile } = args;
-  if (docProfile === "standard" || docProfile === "detailed") return changeSet;
+
+  // Standard/detailed: just enforce the global cap.
+  if (docProfile === "standard" || docProfile === "detailed") {
+    if (changeSet.affectedDocs.length <= MAX_DOCS_PER_JOB) return changeSet;
+    return {
+      ...changeSet,
+      affectedDocs: changeSet.affectedDocs.slice(0, MAX_DOCS_PER_JOB),
+    };
+  }
 
   const docs = changeSet.affectedDocs;
   if (docs.length <= 1) return changeSet;

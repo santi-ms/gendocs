@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireAdminUserOr404 } from "@/lib/auth";
+import { assertSameOrigin } from "@/lib/auth/csrf";
 import { createRedemptionCode } from "@/lib/db/repository";
 import { planTiers, type PlanTier } from "@/lib/db/schema";
 
@@ -12,6 +13,8 @@ import { planTiers, type PlanTier } from "@/lib/db/schema";
  * from the admin panel; non-admins get a 404 from `requireAdminUserOr404`.
  */
 export async function POST(req: Request) {
+  const csrf = assertSameOrigin(req);
+  if (csrf) return csrf;
   const auth = await requireAdminUserOr404();
   if (auth.error) return auth.error;
 

@@ -86,9 +86,22 @@ class AnthropicLlmClient implements LlmClient {
     for (const block of response.content) {
       if (block.type === "text") body += block.text;
     }
+    const trimmed = body.trim();
+
+    // Sanity gate: an empty / pathologically short response is almost always
+    // a transient model glitch (rate limit, content filter, etc.) and writing
+    // it to disk produces a useless empty doc that confuses downstream
+    // diff/PR steps. Throwing here lets Inngest retry the run cleanly.
+    const MIN_OUTPUT_CHARS = 32;
+    if (trimmed.length < MIN_OUTPUT_CHARS) {
+      throw new Error(
+        `LLM returned an empty/short response (${trimmed.length} chars). ` +
+          `Stop reason: ${response.stop_reason ?? "unknown"}.`,
+      );
+    }
 
     return {
-      body: body.trim(),
+      body: trimmed,
       usage: {
         inputTokens: response.usage.input_tokens,
         outputTokens: response.usage.output_tokens,

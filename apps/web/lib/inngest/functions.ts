@@ -10,6 +10,8 @@ import {
   setRepoLanguage,
   startJob,
 } from "@/lib/db/repository";
+import { sendPrOpenedEmail } from "@/lib/email/notify";
+import { getAppUrl } from "@/lib/auth/urls";
 import { getInstallationOctokit, getInstallationToken } from "@/lib/github/app";
 import { cleanupRepo, cloneRepoAtSha } from "@/lib/github/clone";
 import { pushAndOpenPR } from "@/lib/github/pr";
@@ -49,6 +51,16 @@ export const docUpdateFn = inngest.createFunction(
     }
 
     // ── Plan gates ─────────────────────────────────────────────────────────
+    // User paused the repo → skip silently with an explanatory reason.
+    if (repoRow?.pausedAt) {
+      logger.info({ repoFullName }, "skipping: repo paused by user");
+      await completeJob({
+        inngestRunId: runId,
+        status: "skipped",
+        skipReason: "repo-paused",
+      });
+      return { skipped: true as const, reason: "repo-paused" };
+    }
     // Repo flagged over the plan's repo cap → skip with a stable reason.
     if (repoRow?.overLimit) {
       logger.info({ repoFullName }, "skipping: repo over plan limit");
@@ -197,6 +209,30 @@ export const docUpdateFn = inngest.createFunction(
       // reports cost=null which we treat as 0.
       if (ownerUser && typeof result.cost === "number" && result.cost > 0) {
         await addCostToCurrentPeriod({ userId: ownerUser.id, costUsd: result.cost });
+      }
+
+      // Fire-and-forget PR-opened email. No-ops when the user opted out,
+      // when we don't have their email, or when Resend isn't configured.
+      if (
+        !result.skipped &&
+        result.created &&
+        result.prUrl &&
+        result.prNumber != null &&
+        ownerUser?.email &&
+        ownerUser.emailNotifications
+      ) {
+        try {
+          await sendPrOpenedEmail({
+            to: ownerUser.email,
+            repoFullName,
+            prNumber: result.prNumber,
+            prUrl: result.prUrl,
+            changeCount: result.changeCount ?? 0,
+            appUrl: getAppUrl(),
+          });
+        } catch (err) {
+          logger.warn({ err }, "PR-opened email failed");
+        }
       }
 
       return result;

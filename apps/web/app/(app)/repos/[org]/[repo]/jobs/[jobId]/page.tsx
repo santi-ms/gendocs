@@ -144,7 +144,9 @@ export default async function JobDetailPage({ params }: Props) {
               <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-muted)]">
                 Skip reason
               </div>
-              <p className="mt-2 text-sm text-[var(--color-foreground)]">{job.skipReason}</p>
+              <p className="mt-2 text-sm text-[var(--color-foreground)]">
+                {humanSkipReason(job.skipReason)}
+              </p>
             </div>
           )}
 
@@ -211,6 +213,26 @@ function statusIcon(status: JobStatus) {
 
 function statusLabel(status: JobStatus): string {
   return status[0]!.toUpperCase() + status.slice(1);
+}
+
+/**
+ * Map raw skip reasons (set by the worker) to user-friendly explanations.
+ * Falls back to the raw string for unknown reasons so future codes still
+ * render without a code change.
+ */
+function humanSkipReason(reason: string): string {
+  switch (reason) {
+    case "no-doc-changes":
+      return "No documentation changes were needed for this commit.";
+    case "over-capacity":
+      return "You hit your monthly capacity limit. New jobs resume on the 1st of next month, or upgrade your plan.";
+    case "over-repo-limit":
+      return "This repo is over your plan's repo limit. Upgrade to enable it, or disconnect another repo.";
+    case "repo-paused":
+      return "This repo is paused. Resume it from the repo page to start running again.";
+    default:
+      return reason;
+  }
 }
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {

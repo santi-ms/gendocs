@@ -41,7 +41,10 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     priceUsd: 10,
     repos: 3,
     capacityUsd: 5,
-    allowedProfiles: ["minimal", "basic", "standard", "detailed"],
+    // Detailed is intentionally not enabled yet — the runner currently
+    // generates the same docs as Standard for it. Re-enable once the
+    // architecture/ADR pipeline ships (see packages/runner/src/lib/profile.ts).
+    allowedProfiles: ["minimal", "basic", "standard"],
     defaultProfile: "standard",
   },
   max: {
@@ -49,7 +52,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
     priceUsd: 20,
     repos: 5,
     capacityUsd: 10,
-    allowedProfiles: ["minimal", "basic", "standard", "detailed"],
+    allowedProfiles: ["minimal", "basic", "standard"],
     defaultProfile: "standard",
   },
 };
@@ -57,19 +60,19 @@ export const PLAN_LIMITS: Record<PlanTier, PlanLimits> = {
 export const DOC_PROFILE_LABELS: Record<DocProfile, { label: string; hint: string }> = {
   minimal: {
     label: "Minimal",
-    hint: "Just a polished README. Cheapest option, ideal for small libs.",
+    hint: "Just a polished overview. Cheapest option, ideal for small libs.",
   },
   basic: {
     label: "Basic",
-    hint: "README + a short project overview page.",
+    hint: "Overview + a short project tour.",
   },
   standard: {
     label: "Standard",
-    hint: "README + one page per main module. Recommended default.",
+    hint: "Overview + one page per main module. Recommended.",
   },
   detailed: {
     label: "Detailed",
-    hint: "Standard + architecture overview + design-decision pages.",
+    hint: "Coming soon — adds architecture and design-decision pages.",
   },
 };
 

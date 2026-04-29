@@ -28,6 +28,15 @@ export const users = pgTable(
     githubUserId: bigint("github_user_id", { mode: "number" }).notNull(),
     login: text("login").notNull(),
     avatarUrl: text("avatar_url"),
+    /**
+     * Primary verified email from GitHub. NULL when the user hasn't granted
+     * `user:email` scope or the OAuth call to /user/emails failed. Used by
+     * notifications (e.g. PR opened); features that need it must no-op when
+     * absent.
+     */
+    email: text("email"),
+    /** Soft toggle for transactional emails. Default true. */
+    emailNotifications: boolean("email_notifications").notNull().default(true),
     plan: text("plan", { enum: planTiers }).notNull().default("free"),
     planUpdatedAt: timestamp("plan_updated_at", { withTimezone: true }),
     isAdmin: boolean("is_admin").notNull().default(false),
@@ -128,6 +137,11 @@ export const repos = pgTable(
      * stays around so we can re-enable on upgrade.
      */
     overLimit: boolean("over_limit").notNull().default(false),
+    /**
+     * User-initiated pause: skip jobs for this repo without disconnecting
+     * from GitHub. NULL while active. Set + cleared via the repo detail page.
+     */
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
     /** Set when the user removes access to this repo. NULL while active. */
     disconnectedAt: timestamp("disconnected_at", { withTimezone: true }),
     connectedAt: timestamp("connected_at", { withTimezone: true }).notNull().defaultNow(),
@@ -256,6 +270,35 @@ export const usagePeriods = pgTable(
   },
   (t) => ({
     userPeriodIdx: uniqueIndex("usage_periods_user_period_idx").on(t.userId, t.periodStart),
+  }),
+);
+
+/**
+ * Audit + rate-limiter substrate for /api/me/redeem-code. One row per
+ * attempt — successful or not — so we can throttle brute-force enumeration
+ * of code space. The redeem endpoint counts recent failed rows in a
+ * rolling window before processing. Keep TTL short (no need to retain
+ * forever) — periodic cleanup can prune older than 24h.
+ */
+export const redemptionAttempts = pgTable(
+  "redemption_attempts",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Truncated/normalized code text the user submitted. */
+    codeAttempted: text("code_attempted").notNull(),
+    succeeded: boolean("succeeded").notNull(),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    userTimeIdx: index("redemption_attempts_user_time_idx").on(
+      t.userId,
+      t.attemptedAt,
+    ),
   }),
 );
 

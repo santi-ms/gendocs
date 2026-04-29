@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, ilike, inArray, isNull, lt, sql } from "drizzle-orm";
 
 import { currentPeriodBounds } from "@/lib/plans";
 
@@ -6,6 +6,7 @@ import { getDb } from "./client";
 import {
   installations,
   jobs,
+  redemptionAttempts,
   redemptionCodes,
   redemptions,
   repos,
@@ -26,22 +27,32 @@ export async function upsertUserByGithub(args: {
   githubUserId: number;
   login: string;
   avatarUrl: string | null;
+  /** Primary verified email from GitHub. NULL keeps any existing value. */
+  email?: string | null;
 }) {
   const db = getDb();
+  const insertValues: typeof users.$inferInsert = {
+    githubUserId: args.githubUserId,
+    login: args.login,
+    avatarUrl: args.avatarUrl,
+  };
+  if (args.email != null) insertValues.email = args.email;
+
+  const updateSet: Partial<typeof users.$inferInsert> = {
+    login: args.login,
+    avatarUrl: args.avatarUrl,
+    lastSeenAt: new Date(),
+  };
+  // Only overwrite stored email when we actually got one back. Avoids
+  // erasing a previously-good address if a later /user/emails call fails.
+  if (args.email != null) updateSet.email = args.email;
+
   const [row] = await db
     .insert(users)
-    .values({
-      githubUserId: args.githubUserId,
-      login: args.login,
-      avatarUrl: args.avatarUrl,
-    })
+    .values(insertValues)
     .onConflictDoUpdate({
       target: users.githubUserId,
-      set: {
-        login: args.login,
-        avatarUrl: args.avatarUrl,
-        lastSeenAt: new Date(),
-      },
+      set: updateSet,
     })
     .returning();
   return row!;
@@ -535,6 +546,14 @@ export async function findRepoWithJobsForUser(
   return { repo: row.repo, jobs: jobRows };
 }
 
+export async function setRepoPaused(repoId: number, paused: boolean) {
+  const db = getDb();
+  await db
+    .update(repos)
+    .set({ pausedAt: paused ? new Date() : null })
+    .where(eq(repos.id, repoId));
+}
+
 export async function setRepoLanguage(repoId: number, language: RepoLanguage) {
   const db = getDb();
   await db.update(repos).set({ language }).where(eq(repos.id, repoId));
@@ -716,6 +735,48 @@ export async function clearOverLimitReposUpToCap(args: {
   const ids = overLimitRows.map((r) => r.id);
   await db.update(repos).set({ overLimit: false }).where(inArray(repos.id, ids));
   return ids.length;
+}
+
+/**
+ * Count how many redemption attempts (failed + successful) a user made in
+ * the last `windowMs` milliseconds. Drives the rate limiter on
+ * /api/me/redeem-code.
+ */
+export async function countRecentRedemptionAttempts(args: {
+  userId: number;
+  windowMs: number;
+}): Promise<number> {
+  const db = getDb();
+  const since = new Date(Date.now() - args.windowMs);
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(redemptionAttempts)
+    .where(
+      and(
+        eq(redemptionAttempts.userId, args.userId),
+        gte(redemptionAttempts.attemptedAt, since),
+      ),
+    );
+  return row?.count ?? 0;
+}
+
+/**
+ * Append an audit row to `redemption_attempts`. Best-effort — failures
+ * shouldn't block the redemption flow itself. The row is later read by
+ * `countRecentRedemptionAttempts` for throttling and (when we add it)
+ * an admin-side abuse view.
+ */
+export async function logRedemptionAttempt(args: {
+  userId: number;
+  code: string;
+  succeeded: boolean;
+}) {
+  const db = getDb();
+  // Truncate to keep the DB row bounded if a user spams long strings.
+  const codeAttempted = args.code.slice(0, 128);
+  await db
+    .insert(redemptionAttempts)
+    .values({ userId: args.userId, codeAttempted, succeeded: args.succeeded });
 }
 
 /**

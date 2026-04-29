@@ -3,6 +3,7 @@ import type { Route } from "next";
 import { ExternalLink } from "lucide-react";
 
 import { AppTopbar } from "@/components/app-shell/app-topbar";
+import { NotificationsToggle } from "@/components/settings/notifications-toggle";
 import { RedeemCodeForm } from "@/components/settings/redeem-code-form";
 import { RepoLanguageSelector } from "@/components/settings/repo-language-selector";
 import { RepoProfileSelector } from "@/components/settings/repo-profile-selector";
@@ -119,32 +120,63 @@ function AccountTab({
   user,
   installations,
 }: {
-  user: { login: string; avatarUrl: string | null; createdAt: Date; lastSeenAt: Date };
+  user: {
+    login: string;
+    avatarUrl: string | null;
+    email: string | null;
+    emailNotifications: boolean;
+    createdAt: Date;
+    lastSeenAt: Date;
+  };
   installations: Installation[];
 }) {
   return (
     <div className="flex flex-col gap-6">
       <Card title="GitHub account">
-        <div className="flex items-center gap-4">
-          <Avatar avatarUrl={user.avatarUrl} login={user.login} />
-          <div className="min-w-0 flex-1">
-            <a
-              href={`https://github.com/${user.login}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 truncate font-mono text-sm text-[var(--color-foreground)] transition-colors hover:text-[var(--color-accent)]"
-            >
-              {user.login}
-              <ExternalLink className="size-3" />
-            </a>
-            <div className="mt-0.5 text-xs text-[var(--color-muted)]">
-              Connected {timeAgo(user.createdAt)} · Last seen {timeAgo(user.lastSeenAt)}
+        <div className="flex flex-col gap-5">
+          <div className="flex items-center gap-4">
+            <Avatar avatarUrl={user.avatarUrl} login={user.login} />
+            <div className="min-w-0 flex-1">
+              <a
+                href={`https://github.com/${user.login}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 truncate font-mono text-sm text-[var(--color-foreground)] transition-colors hover:text-[var(--color-accent)]"
+              >
+                {user.login}
+                <ExternalLink className="size-3" />
+              </a>
+              <div className="mt-0.5 text-xs text-[var(--color-muted)]">
+                {user.email ? `${user.email} · ` : ""}
+                Connected {timeAgo(user.createdAt)} · Last seen {timeAgo(user.lastSeenAt)}
+              </div>
             </div>
           </div>
+          <hr className="border-[var(--color-border)]" />
+          <NotificationsToggle
+            initialEnabled={user.emailNotifications}
+            hasEmail={user.email !== null}
+          />
         </div>
       </Card>
 
       <Card title="Installations">
+        <div className="mb-4 flex flex-col gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2.5">
+          <div className="text-xs text-[var(--color-foreground)]">
+            Missing an install?
+          </div>
+          <div className="text-[11px] text-[var(--color-muted)]">
+            Re-authenticate to refresh org installs you can manage. Useful if you
+            installed the App in a browser without a session, or after renaming
+            your GitHub login.
+          </div>
+          <a
+            href="/api/auth/login?next=%2Fsettings"
+            className="mt-1.5 self-start inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-xs text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-elevated)]"
+          >
+            Reconnect with GitHub
+          </a>
+        </div>
         {installations.length === 0 ? (
           <p className="text-sm text-[var(--color-muted)]">
             No GitHub App installations yet. Install gendocs on a repo to get started.

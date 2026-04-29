@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import {
   exchangeCodeForToken,
+  fetchGitHubPrimaryEmail,
   fetchGitHubUser,
   fetchUserInstallationIds,
 } from "@/lib/auth/github-oauth";
@@ -67,10 +68,15 @@ export async function GET(req: Request) {
     return errorRedirect("user_fetch_failed");
   }
 
+  // Best-effort email fetch — a missing email leaves the user without
+  // notifications but doesn't block the login flow.
+  const email = await fetchGitHubPrimaryEmail(token);
+
   const user = await upsertUserByGithub({
     githubUserId: ghUser.id,
     login: ghUser.login,
     avatarUrl: ghUser.avatarUrl,
+    email,
   });
   // Sweep up pre-auth installs the user owns. Two passes:
   //  - claimOrphanInstallsForUser handles the easy case where the install's
