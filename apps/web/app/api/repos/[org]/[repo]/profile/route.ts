@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 
 import { requireUserOr401 } from "@/lib/auth";
+import { assertSameOrigin } from "@/lib/auth/csrf";
 import { getDb } from "@/lib/db/client";
 import { setRepoDocProfile } from "@/lib/db/repository";
 import {
@@ -24,6 +25,8 @@ export async function PATCH(
   req: Request,
   ctx: { params: Promise<{ org: string; repo: string }> },
 ) {
+  const csrf = assertSameOrigin(req);
+  if (csrf) return csrf;
   const auth = await requireUserOr401();
   if (auth.error) return auth.error;
 

@@ -101,6 +101,38 @@ export async function fetchGitHubUser(accessToken: string): Promise<GitHubUser> 
 }
 
 /**
+ * Fetch the primary verified email for the authenticated user. Best-effort:
+ * if the App lacks the `user:email` permission or the call fails, we
+ * return null and notifications stay disabled until the user reconnects.
+ */
+export async function fetchGitHubPrimaryEmail(
+  accessToken: string,
+): Promise<string | null> {
+  try {
+    const res = await fetch("https://api.github.com/user/emails", {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Array<{
+      email: string;
+      primary?: boolean;
+      verified?: boolean;
+    }>;
+    const primary = rows.find((r) => r.primary && r.verified);
+    if (primary?.email) return primary.email;
+    const anyVerified = rows.find((r) => r.verified);
+    return anyVerified?.email ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * List the installations of *our* GitHub App that the user can manage —
  * spans personal accounts and any org where they have admin access.
  * Used after login to claim installs that belong to the user even when

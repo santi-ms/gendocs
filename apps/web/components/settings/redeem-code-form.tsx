@@ -11,6 +11,7 @@ const ERROR_LABELS: Record<string, string> = {
   expired: "This code has expired.",
   exhausted: "This code has been fully redeemed.",
   already_redeemed: "You already used this code.",
+  rate_limited: "Too many attempts. Try again in a few minutes.",
   "code is required": "Enter a code.",
 };
 

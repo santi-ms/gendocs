@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 import { AppTopbar } from "@/components/app-shell/app-topbar";
-import { RunNowButton } from "@/components/dashboard/run-now-button";
+import { RepoActions } from "@/components/dashboard/repo-actions";
 import { StatusBadge, type RepoUiStatus } from "@/components/dashboard/status-badge";
 import { requireUser } from "@/lib/auth";
 import { findRepoWithJobsForUser } from "@/lib/db/repository";
@@ -67,10 +67,16 @@ export default async function RepoDetailPage({ params }: Props) {
                 <ExternalLink className="size-4" />
               </a>
               <StatusBadge status={status} />
+              {repoRow.pausedAt && (
+                <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--color-muted)]">
+                  paused
+                </span>
+              )}
             </div>
-            <RunNowButton
+            <RepoActions
               repoFullName={repoRow.fullName}
               alreadyRunning={latest?.status === "running" || latest?.status === "queued"}
+              paused={repoRow.pausedAt !== null}
             />
           </div>
 

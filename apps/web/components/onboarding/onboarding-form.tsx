@@ -308,7 +308,7 @@ function PlanCard({
         </li>
         <li className="flex items-center gap-2">
           <Check className="size-3 text-[var(--color-accent)]" />
-          Profiles: {limits.allowedProfiles.join(", ")}
+          Profiles: {limits.allowedProfiles.map((p) => DOC_PROFILE_LABELS[p].label).join(", ")}
         </li>
       </ul>
       <Button onClick={onSelect} variant={plan === "free" ? "light" : "primary"} size="sm">
