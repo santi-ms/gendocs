@@ -16,7 +16,6 @@ import { requireUser } from "@/lib/auth";
 import { findJobForUser } from "@/lib/db/repository";
 import type { JobStatus } from "@/lib/db/schema";
 import { formatCost, formatTokens, shortSha, timeAgo } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -47,9 +46,7 @@ export default async function JobDetailPage({ params }: Props) {
       : null;
 
   const durationMs =
-    job.completedAt && job.startedAt
-      ? job.completedAt.getTime() - job.startedAt.getTime()
-      : null;
+    job.completedAt && job.startedAt ? job.completedAt.getTime() - job.startedAt.getTime() : null;
 
   return (
     <>
@@ -107,17 +104,10 @@ export default async function JobDetailPage({ params }: Props) {
                   ? `${Math.round(((job.cacheReadTokens ?? 0) / job.tokensUsed) * 100)}%`
                   : "—"
               }
-              hint={
-                job.cacheReadTokens != null
-                  ? formatTokens(job.cacheReadTokens)
-                  : undefined
-              }
+              hint={job.cacheReadTokens != null ? formatTokens(job.cacheReadTokens) : undefined}
             />
             <Stat label="Cost" value={formatCost(job.costUsd)} />
-            <Stat
-              label="Completed"
-              value={job.completedAt ? timeAgo(job.completedAt) : "—"}
-            />
+            <Stat label="Completed" value={job.completedAt ? timeAgo(job.completedAt) : "—"} />
           </div>
 
           {/* PR link */}
@@ -126,7 +116,7 @@ export default async function JobDetailPage({ params }: Props) {
               href={job.prUrl}
               target="_blank"
               rel="noreferrer"
-              className="mb-6 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 transition-colors hover:bg-[var(--color-surface-elevated)]/60"
+              className="hover:bg-[var(--color-surface-elevated)]/60 mb-6 flex items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 transition-colors"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <CheckCircle2 className="size-4 shrink-0 text-[var(--color-accent)]" />
@@ -152,7 +142,7 @@ export default async function JobDetailPage({ params }: Props) {
 
           {/* Error */}
           {errorMessage && (
-            <div className="mb-6 rounded-[var(--radius-md)] border border-[var(--color-danger)]/40 bg-[var(--color-surface)] p-4">
+            <div className="border-[var(--color-danger)]/40 mb-6 rounded-[var(--radius-md)] border bg-[var(--color-surface)] p-4">
               <div className="flex items-center gap-2 text-[var(--color-danger)]">
                 <AlertCircle className="size-4" />
                 <span className="text-sm font-semibold">Job failed</span>
@@ -173,9 +163,7 @@ export default async function JobDetailPage({ params }: Props) {
 
           {/* Inngest run pointer for debugging */}
           <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-xs text-[var(--color-muted)]">
-            <div className="text-[11px] font-medium uppercase tracking-wider">
-              Run reference
-            </div>
+            <div className="text-[11px] font-medium uppercase tracking-wider">Run reference</div>
             <div className="mt-2 font-mono">{job.inngestRunId}</div>
           </div>
         </div>
@@ -238,13 +226,9 @@ function humanSkipReason(reason: string): string {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3">
-      <div className="text-[10px] uppercase tracking-wider text-[var(--color-muted)]">
-        {label}
-      </div>
+      <div className="text-[10px] uppercase tracking-wider text-[var(--color-muted)]">{label}</div>
       <div className="mt-1 font-mono text-sm text-[var(--color-foreground)]">{value}</div>
-      {hint && (
-        <div className="mt-0.5 font-mono text-[10px] text-[var(--color-muted)]">{hint}</div>
-      )}
+      {hint && <div className="mt-0.5 font-mono text-[10px] text-[var(--color-muted)]">{hint}</div>}
     </div>
   );
 }
