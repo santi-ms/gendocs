@@ -197,8 +197,8 @@ export function AppSidebar({
 
 function Avatar({ user }: { user: SidebarUser }) {
   if (user.avatarUrl) {
-    // eslint-disable-next-line @next/next/no-img-element -- GitHub avatar URL, no need to optimize
     return (
+      // eslint-disable-next-line @next/next/no-img-element -- small GitHub avatar, no need for next/image
       <img
         src={user.avatarUrl}
         alt=""

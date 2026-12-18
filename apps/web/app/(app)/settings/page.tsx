@@ -381,8 +381,8 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 
 function Avatar({ avatarUrl, login }: { avatarUrl: string | null; login: string }) {
   if (avatarUrl) {
-    // eslint-disable-next-line @next/next/no-img-element -- GitHub avatar URL, no need to optimize
     return (
+      // eslint-disable-next-line @next/next/no-img-element -- small GitHub avatar, no need for next/image
       <img
         src={avatarUrl}
         alt=""
