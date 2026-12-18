@@ -59,13 +59,11 @@ export default async function ActivityPage() {
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/40 px-6 py-16 text-center">
+    <div className="bg-[var(--color-surface)]/40 flex flex-col items-center gap-3 rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-6 py-16 text-center">
       <div className="flex size-10 items-center justify-center rounded-full border border-[var(--color-border)] text-[var(--color-muted)]">
         <ActivityIcon className="size-4" />
       </div>
-      <h2 className="text-base font-semibold text-[var(--color-foreground)]">
-        No activity yet
-      </h2>
+      <h2 className="text-base font-semibold text-[var(--color-foreground)]">No activity yet</h2>
       <p className="max-w-md text-sm text-[var(--color-muted)]">
         Once gendocs runs against a connected repo, the job history shows up here.
       </p>
@@ -92,9 +90,7 @@ function ActivityRow({
     <li
       className={cn(
         "rounded-[var(--radius-md)] border bg-[var(--color-surface)] p-4",
-        tone === "danger"
-          ? "border-[var(--color-danger)]/30"
-          : "border-[var(--color-border)]",
+        tone === "danger" ? "border-[var(--color-danger)]/30" : "border-[var(--color-border)]",
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -138,19 +134,14 @@ function ActivityRow({
         </div>
       </div>
 
-      {(job.tokensUsed != null ||
-        job.costUsd != null ||
-        job.skipReason ||
-        errorMessage) && (
+      {(job.tokensUsed != null || job.costUsd != null || job.skipReason || errorMessage) && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--color-border)] pt-3 font-mono text-xs text-[var(--color-muted)]">
           {job.tokensUsed != null && <span>tokens: {formatTokens(job.tokensUsed)}</span>}
           {job.costUsd != null && <span>cost: {formatCost(job.costUsd)}</span>}
           {job.skipReason && (
             <span className="text-[var(--color-muted)]">skipped: {job.skipReason}</span>
           )}
-          {errorMessage && (
-            <span className="text-[var(--color-danger)]">{errorMessage}</span>
-          )}
+          {errorMessage && <span className="text-[var(--color-danger)]">{errorMessage}</span>}
         </div>
       )}
     </li>

@@ -60,10 +60,7 @@ export function ConfigureStep({ repoName, onBack, onFinish }: Props) {
     setDraft("");
   };
 
-  const removeChip = (
-    setter: React.Dispatch<React.SetStateAction<string[]>>,
-    value: string,
-  ) => {
+  const removeChip = (setter: React.Dispatch<React.SetStateAction<string[]>>, value: string) => {
     setter((prev) => prev.filter((v) => v !== value));
   };
 
@@ -74,8 +71,8 @@ export function ConfigureStep({ repoName, onBack, onFinish }: Props) {
           Configure <span className="font-mono text-[var(--color-foreground)]">{repoName}</span>
         </h2>
         <p className="mt-2 text-sm text-[var(--color-muted)]">
-          These settings live in <code className="font-mono">gendocs.config.json</code> at the
-          root of your repo. You can change them later.
+          These settings live in <code className="font-mono">gendocs.config.json</code> at the root
+          of your repo. You can change them later.
         </p>
       </div>
 
@@ -155,9 +152,7 @@ export function ConfigureStep({ repoName, onBack, onFinish }: Props) {
         {/* JSON preview */}
         <div className="flex h-fit flex-col">
           <div className="flex items-center justify-between rounded-t-[var(--radius-md)] border border-b-0 border-[var(--color-border)] bg-[var(--color-surface-elevated)] px-4 py-2">
-            <span className="font-mono text-xs text-[var(--color-muted)]">
-              gendocs.config.json
-            </span>
+            <span className="font-mono text-xs text-[var(--color-muted)]">gendocs.config.json</span>
             <button
               type="button"
               onClick={() => navigator.clipboard?.writeText(json)}
@@ -300,9 +295,7 @@ function RadioOption({
             : "border-[var(--color-border-strong)]",
         )}
       >
-        {checked && (
-          <span className="size-1.5 rounded-full bg-[var(--color-accent-foreground)]" />
-        )}
+        {checked && <span className="size-1.5 rounded-full bg-[var(--color-accent-foreground)]" />}
       </div>
       <div>
         <div className="text-sm font-medium text-[var(--color-foreground)]">{title}</div>
@@ -344,15 +337,18 @@ function renderLine(line: string) {
 }
 
 function renderValue(value: string) {
-  return value.replace(/"([^"]*)"/g, (_, s) => `__STR__${s}__ENDSTR__`).split(/(__STR__.*?__ENDSTR__)/).map((part, i) => {
-    const m = part.match(/^__STR__(.*?)__ENDSTR__$/);
-    if (m) {
-      return (
-        <span key={i} className="text-[var(--color-foreground)]">
-          &quot;{m[1]}&quot;
-        </span>
-      );
-    }
-    return <span key={i}>{part}</span>;
-  });
+  return value
+    .replace(/"([^"]*)"/g, (_, s) => `__STR__${s}__ENDSTR__`)
+    .split(/(__STR__.*?__ENDSTR__)/)
+    .map((part, i) => {
+      const m = part.match(/^__STR__(.*?)__ENDSTR__$/);
+      if (m) {
+        return (
+          <span key={i} className="text-[var(--color-foreground)]">
+            &quot;{m[1]}&quot;
+          </span>
+        );
+      }
+      return <span key={i}>{part}</span>;
+    });
 }

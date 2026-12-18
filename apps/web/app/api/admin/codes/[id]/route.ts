@@ -12,10 +12,7 @@ import { deleteRedemptionCode } from "@/lib/db/repository";
  * CASCADE on `redemptions`, but `users.plan` is not derived from
  * redemptions — it's a column we already set on success).
  */
-export async function DELETE(
-  req: Request,
-  ctx: { params: Promise<{ id: string }> },
-) {
+export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const csrf = assertSameOrigin(req);
   if (csrf) return csrf;
   const auth = await requireAdminUserOr404();

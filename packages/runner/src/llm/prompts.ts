@@ -1,13 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import type {
-  AffectedDoc,
-  ChangeSet,
-  FileChange,
-  GendocsConfig,
-  RepoIndex,
-} from "@gendocs/core";
+import type { AffectedDoc, ChangeSet, FileChange, GendocsConfig, RepoIndex } from "@gendocs/core";
 
 const MAX_FILES_PER_DOC = 12;
 const MAX_LINES_PER_FILE = 200;
@@ -267,10 +261,7 @@ interface LoadedFile {
   body: string;
 }
 
-async function loadSourceFiles(
-  absoluteRepoPath: string,
-  paths: string[],
-): Promise<LoadedFile[]> {
+async function loadSourceFiles(absoluteRepoPath: string, paths: string[]): Promise<LoadedFile[]> {
   const out: LoadedFile[] = [];
   for (const rel of paths) {
     const abs = path.join(absoluteRepoPath, rel);

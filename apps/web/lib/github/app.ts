@@ -14,9 +14,7 @@ export function getGitHubApp(): App {
   const appId = process.env.GITHUB_APP_ID;
   const privateKeyRaw = process.env.GITHUB_APP_PRIVATE_KEY;
   if (!appId || !privateKeyRaw) {
-    throw new Error(
-      "Missing GITHUB_APP_ID or GITHUB_APP_PRIVATE_KEY. See .env.example for setup.",
-    );
+    throw new Error("Missing GITHUB_APP_ID or GITHUB_APP_PRIVATE_KEY. See .env.example for setup.");
   }
   const privateKey = privateKeyRaw.replace(/\\n/g, "\n");
 

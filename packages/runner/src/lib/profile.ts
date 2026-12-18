@@ -76,8 +76,8 @@ export function applyDocProfileToUpdate(args: {
   if (docProfile === "standard" || docProfile === "detailed") return changeSet;
 
   const overviewPaths = overviewPathSet(outputDir);
-  const filtered = changeSet.affectedDocs.filter((d) =>
-    overviewPaths.has(d.docPath) || docPathIsOverview(d.docPath),
+  const filtered = changeSet.affectedDocs.filter(
+    (d) => overviewPaths.has(d.docPath) || docPathIsOverview(d.docPath),
   );
   return { ...changeSet, affectedDocs: filtered };
 }

@@ -49,22 +49,20 @@ cli
   .option("--from <sha>", "Starting commit SHA")
   .option("--to <sha>", "Ending commit SHA")
   .option("--json", "Emit JobEvents as JSONL on stdout")
-  .action(
-    async (repoPath: string, options: { from?: string; to?: string; json?: boolean }) => {
-      if (!options.from || !options.to) {
-        process.stderr.write("gendocs diff requires --from <sha> and --to <sha>\n");
-        process.exit(1);
-        return;
-      }
-      process.exit(
-        await commandDiff(repoPath, {
-          from: options.from,
-          to: options.to,
-          jsonOutput: options.json,
-        }),
-      );
-    },
-  );
+  .action(async (repoPath: string, options: { from?: string; to?: string; json?: boolean }) => {
+    if (!options.from || !options.to) {
+      process.stderr.write("gendocs diff requires --from <sha> and --to <sha>\n");
+      process.exit(1);
+      return;
+    }
+    process.exit(
+      await commandDiff(repoPath, {
+        from: options.from,
+        to: options.to,
+        jsonOutput: options.json,
+      }),
+    );
+  });
 
 cli
   .command("validate [repoPath]", "Validate gendocs.config.json")

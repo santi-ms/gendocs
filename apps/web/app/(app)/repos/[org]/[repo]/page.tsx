@@ -31,8 +31,7 @@ export default async function RepoDetailPage({ params }: Props) {
   const fullName = `${org}/${repo}`;
   const data = await findRepoWithJobsForUser(fullName, user.id);
   if (!data) notFound();
-  const detailHrefFor = (jobId: number): Route =>
-    `/repos/${org}/${repo}/jobs/${jobId}` as Route;
+  const detailHrefFor = (jobId: number): Route => `/repos/${org}/${repo}/jobs/${jobId}` as Route;
 
   const { repo: repoRow, jobs } = data;
   const latest = jobs[0] ?? null;
@@ -109,10 +108,7 @@ export default async function RepoDetailPage({ params }: Props) {
                 )
               }
             />
-            <Stat
-              label="Connected"
-              value={timeAgo(repoRow.connectedAt)}
-            />
+            <Stat label="Connected" value={timeAgo(repoRow.connectedAt)} />
           </div>
 
           <h2 className="mb-3 text-[11px] font-medium uppercase tracking-wider text-[var(--color-muted)]">
@@ -120,9 +116,9 @@ export default async function RepoDetailPage({ params }: Props) {
           </h2>
 
           {jobs.length === 0 ? (
-            <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/40 px-6 py-10 text-center text-sm text-[var(--color-muted)]">
-              No jobs yet. The first run kicks off automatically right after install — give
-              it a minute.
+            <div className="bg-[var(--color-surface)]/40 rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-6 py-10 text-center text-sm text-[var(--color-muted)]">
+              No jobs yet. The first run kicks off automatically right after install — give it a
+              minute.
             </div>
           ) : (
             <ul className="flex flex-col gap-3">
@@ -140,9 +136,7 @@ export default async function RepoDetailPage({ params }: Props) {
 function Stat({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3">
-      <div className="text-[10px] uppercase tracking-wider text-[var(--color-muted)]">
-        {label}
-      </div>
+      <div className="text-[10px] uppercase tracking-wider text-[var(--color-muted)]">{label}</div>
       <div className="mt-1 text-sm text-[var(--color-foreground)]">{value}</div>
     </div>
   );
@@ -159,17 +153,12 @@ function JobRow({ job, detailHref }: { job: Job; detailHref: Route }) {
   return (
     <li
       className={cn(
-        "rounded-[var(--radius-md)] border bg-[var(--color-surface)] p-4 transition-colors hover:bg-[var(--color-surface-elevated)]/40",
-        tone === "danger"
-          ? "border-[var(--color-danger)]/30"
-          : "border-[var(--color-border)]",
+        "hover:bg-[var(--color-surface-elevated)]/40 rounded-[var(--radius-md)] border bg-[var(--color-surface)] p-4 transition-colors",
+        tone === "danger" ? "border-[var(--color-danger)]/30" : "border-[var(--color-border)]",
       )}
     >
       <div className="flex items-start justify-between gap-3">
-        <Link
-          href={detailHref}
-          className="flex min-w-0 flex-1 items-center gap-3 text-left"
-        >
+        <Link href={detailHref} className="flex min-w-0 flex-1 items-center gap-3 text-left">
           {icon}
           <div className="flex min-w-0 flex-col gap-0.5">
             <div className="text-sm text-[var(--color-foreground)]">
@@ -206,9 +195,7 @@ function JobRow({ job, detailHref }: { job: Job; detailHref: Route }) {
           {job.skipReason && (
             <span className="text-[var(--color-muted)]">skipped: {job.skipReason}</span>
           )}
-          {errorMessage && (
-            <span className="text-[var(--color-danger)]">{errorMessage}</span>
-          )}
+          {errorMessage && <span className="text-[var(--color-danger)]">{errorMessage}</span>}
         </div>
       )}
     </li>

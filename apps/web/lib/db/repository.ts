@@ -145,10 +145,7 @@ export async function findInstallationByGithubId(githubInstallationId: number) {
  * callback (when we know the installer's user) and by the self-claim path
  * for legacy / pre-auth installs.
  */
-export async function assignInstallationOwner(args: {
-  installationId: number;
-  userId: number;
-}) {
+export async function assignInstallationOwner(args: { installationId: number; userId: number }) {
   const db = getDb();
   await db
     .update(installations)
@@ -174,10 +171,7 @@ export async function listInstallationsByUser(userId: number) {
  * the user). Use `claimInstallsByGithubIds` after fetching the user's
  * installation list from GitHub for those.
  */
-export async function claimOrphanInstallsForUser(args: {
-  userId: number;
-  login: string;
-}) {
+export async function claimOrphanInstallsForUser(args: { userId: number; login: string }) {
   const db = getDb();
   const claimed = await db
     .update(installations)
@@ -302,10 +296,7 @@ export async function listReposByUser(userId: number): Promise<RepoWithLatestJob
 
   const repoList = repoRows.map((r) => r.repo);
   const repoIds = repoList.map((r) => r.id);
-  const allJobs = await db
-    .select()
-    .from(jobs)
-    .where(inArray(jobs.repoId, repoIds));
+  const allJobs = await db.select().from(jobs).where(inArray(jobs.repoId, repoIds));
 
   const latestByRepo = new Map<number, typeof jobs.$inferSelect>();
   const latestSucceededByRepo = new Map<number, typeof jobs.$inferSelect>();
@@ -341,10 +332,7 @@ export interface ActivityRow {
 /**
  * Cross-repo job feed for /activity. Jobs the caller owns, newest first.
  */
-export async function listRecentJobsForUser(
-  userId: number,
-  limit = 50,
-): Promise<ActivityRow[]> {
+export async function listRecentJobsForUser(userId: number, limit = 50): Promise<ActivityRow[]> {
   const db = getDb();
   const rows = await db
     .select({ job: jobs, repoFullName: repos.fullName })
@@ -390,10 +378,7 @@ export interface UsageSnapshot {
  * Aggregate /usage data for the last `days` days, scoped to one user.
  * Single round-trip; we group in JS because the dataset is small.
  */
-export async function getUsageForUser(
-  userId: number,
-  days = 30,
-): Promise<UsageSnapshot> {
+export async function getUsageForUser(userId: number, days = 30): Promise<UsageSnapshot> {
   const db = getDb();
   const sinceMs = Date.now() - days * 24 * 60 * 60 * 1000;
   const rows = await db
@@ -495,11 +480,7 @@ export async function getRepoForTrigger(fullName: string, userId: number) {
  * Returns null when the job doesn't exist, doesn't belong to the requested
  * repo, or isn't owned by `userId`. Callers should 404 in any of those cases.
  */
-export async function findJobForUser(args: {
-  jobId: number;
-  fullName: string;
-  userId: number;
-}) {
+export async function findJobForUser(args: { jobId: number; fullName: string; userId: number }) {
   const db = getDb();
   const [row] = await db
     .select({ job: jobs, repo: repos })
@@ -522,11 +503,7 @@ export async function findJobForUser(args: {
  * the repo doesn't exist OR isn't owned by `userId` — callers should
  * 404 in either case (avoids leaking existence of repos to non-owners).
  */
-export async function findRepoWithJobsForUser(
-  fullName: string,
-  userId: number,
-  jobLimit = 30,
-) {
+export async function findRepoWithJobsForUser(fullName: string, userId: number, jobLimit = 30) {
   const db = getDb();
   const [row] = await db
     .select({ repo: repos })
@@ -708,10 +685,7 @@ export async function setUserPlan(args: { userId: number; plan: PlanTier }) {
  * On upgrade, walk the user's `over_limit` repos in connection order and
  * un-flag the first N that fit under the new plan's repo cap. Idempotent.
  */
-export async function clearOverLimitReposUpToCap(args: {
-  userId: number;
-  newRepoCap: number;
-}) {
+export async function clearOverLimitReposUpToCap(args: { userId: number; newRepoCap: number }) {
   const db = getDb();
   const active = await countActiveReposForUser(args.userId);
   const slots = Math.max(0, args.newRepoCap - active);
@@ -752,10 +726,7 @@ export async function countRecentRedemptionAttempts(args: {
     .select({ count: sql<number>`count(*)::int` })
     .from(redemptionAttempts)
     .where(
-      and(
-        eq(redemptionAttempts.userId, args.userId),
-        gte(redemptionAttempts.attemptedAt, since),
-      ),
+      and(eq(redemptionAttempts.userId, args.userId), gte(redemptionAttempts.attemptedAt, since)),
     );
   return row?.count ?? 0;
 }
@@ -789,7 +760,10 @@ export async function logRedemptionAttempt(args: {
  *  - "exhausted"         uses_count >= max_uses
  *  - "already_redeemed"  this user already redeemed this code
  */
-export async function redeemCode(args: { code: string; userId: number }): Promise<
+export async function redeemCode(args: {
+  code: string;
+  userId: number;
+}): Promise<
   | { ok: true; plan: PlanTier }
   | { ok: false; error: "invalid_code" | "expired" | "exhausted" | "already_redeemed" }
 > {
@@ -854,11 +828,7 @@ export async function listAllUsersForAdmin(limit = 100) {
 
 export async function listAllCodesForAdmin(limit = 100) {
   const db = getDb();
-  return db
-    .select()
-    .from(redemptionCodes)
-    .orderBy(desc(redemptionCodes.createdAt))
-    .limit(limit);
+  return db.select().from(redemptionCodes).orderBy(desc(redemptionCodes.createdAt)).limit(limit);
 }
 
 export async function createRedemptionCode(args: {

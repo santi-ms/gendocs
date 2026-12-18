@@ -33,8 +33,9 @@ export async function requireAdminUser(): Promise<User> {
  * Route-handler helper: returns either `{ user }` or a 401 response that
  * the caller should return verbatim.
  */
-export async function requireUserOr401():
-  Promise<{ user: User; error?: never } | { user?: never; error: NextResponse }> {
+export async function requireUserOr401(): Promise<
+  { user: User; error?: never } | { user?: never; error: NextResponse }
+> {
   const user = await getCurrentUser();
   if (!user) {
     return {
@@ -48,8 +49,9 @@ export async function requireUserOr401():
  * Route-handler variant for /api/admin/*. Returns 404 (not 403) on miss
  * so the surface stays invisible to non-admins.
  */
-export async function requireAdminUserOr404():
-  Promise<{ user: User; error?: never } | { user?: never; error: NextResponse }> {
+export async function requireAdminUserOr404(): Promise<
+  { user: User; error?: never } | { user?: never; error: NextResponse }
+> {
   const user = await getCurrentUser();
   if (!user || !user.isAdmin) {
     return { error: NextResponse.json({ error: "Not found" }, { status: 404 }) };

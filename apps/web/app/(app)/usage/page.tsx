@@ -43,9 +43,7 @@ export default async function UsagePage() {
               label="Success rate"
               value={snapshot.totals.jobs > 0 ? `${successRate}%` : "—"}
               hint={
-                snapshot.totals.failedJobs > 0
-                  ? `${snapshot.totals.failedJobs} failed`
-                  : undefined
+                snapshot.totals.failedJobs > 0 ? `${snapshot.totals.failedJobs} failed` : undefined
               }
             />
           </div>
@@ -56,9 +54,7 @@ export default async function UsagePage() {
               <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--color-muted)]">
                 Daily token usage
               </span>
-              <span className="text-xs text-[var(--color-muted)]">
-                Last {RANGE_DAYS} days
-              </span>
+              <span className="text-xs text-[var(--color-muted)]">Last {RANGE_DAYS} days</span>
             </header>
             <div className="p-4">
               <UsageChart values={snapshot.daily.map((d) => d.tokens)} />
@@ -125,7 +121,7 @@ interface BreakdownRowData {
 
 function BreakdownRow({ row }: { row: BreakdownRowData }) {
   return (
-    <tr className="transition-colors hover:bg-[var(--color-surface-elevated)]/60">
+    <tr className="hover:bg-[var(--color-surface-elevated)]/60 transition-colors">
       <td className="px-4 py-3 font-mono text-sm text-[var(--color-foreground)]">
         {row.repoFullName}
       </td>
@@ -160,12 +156,8 @@ function BreakdownCard({ row }: { row: BreakdownRowData }) {
           <dd className="font-mono text-[var(--color-foreground)]">{row.jobs}</dd>
         </div>
         <div>
-          <dt className="text-[10px] uppercase tracking-wider text-[var(--color-muted)]">
-            Tokens
-          </dt>
-          <dd className="font-mono text-[var(--color-foreground)]">
-            {formatTokens(row.tokens)}
-          </dd>
+          <dt className="text-[10px] uppercase tracking-wider text-[var(--color-muted)]">Tokens</dt>
+          <dd className="font-mono text-[var(--color-foreground)]">{formatTokens(row.tokens)}</dd>
         </div>
         <div>
           <dt className="text-[10px] uppercase tracking-wider text-[var(--color-muted)]">Cost</dt>

@@ -105,9 +105,7 @@ export async function fetchGitHubUser(accessToken: string): Promise<GitHubUser> 
  * if the App lacks the `user:email` permission or the call fails, we
  * return null and notifications stay disabled until the user reconnects.
  */
-export async function fetchGitHubPrimaryEmail(
-  accessToken: string,
-): Promise<string | null> {
+export async function fetchGitHubPrimaryEmail(accessToken: string): Promise<string | null> {
   try {
     const res = await fetch("https://api.github.com/user/emails", {
       headers: {
@@ -145,21 +143,16 @@ export async function fetchUserInstallationIds(accessToken: string): Promise<num
   // Hard cap to keep us from spinning if a user has hundreds of installs.
   const MAX_PAGES = 5;
   while (page <= MAX_PAGES) {
-    const res = await fetch(
-      `https://api.github.com/user/installations?per_page=100&page=${page}`,
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
-        cache: "no-store",
+    const res = await fetch(`https://api.github.com/user/installations?per_page=100&page=${page}`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
       },
-    );
+      cache: "no-store",
+    });
     if (!res.ok) {
-      throw new Error(
-        `GitHub /user/installations failed: ${res.status} ${res.statusText}`,
-      );
+      throw new Error(`GitHub /user/installations failed: ${res.status} ${res.statusText}`);
     }
     const body = (await res.json()) as {
       total_count: number;

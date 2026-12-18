@@ -126,9 +126,7 @@ export default async function AdminHealthPage() {
 
       <section className="rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]">
         <header className="border-b border-[var(--color-border)] px-5 py-3">
-          <h2 className="text-sm font-medium text-[var(--color-foreground)]">
-            Recent failed jobs
-          </h2>
+          <h2 className="text-sm font-medium text-[var(--color-foreground)]">Recent failed jobs</h2>
         </header>
         {recentFailed.length === 0 ? (
           <div className="px-5 py-10 text-center text-sm text-[var(--color-muted)]">
@@ -136,7 +134,7 @@ export default async function AdminHealthPage() {
           </div>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[var(--color-border)] bg-[var(--color-background)]/40">
+            <thead className="bg-[var(--color-background)]/40 border-b border-[var(--color-border)]">
               <tr className="text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
                 <th className="px-4 py-3 font-medium">Repo</th>
                 <th className="px-4 py-3 font-medium">User</th>
@@ -184,7 +182,7 @@ export default async function AdminHealthPage() {
           </div>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[var(--color-border)] bg-[var(--color-background)]/40">
+            <thead className="bg-[var(--color-background)]/40 border-b border-[var(--color-border)]">
               <tr className="text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
                 <th className="px-4 py-3 font-medium">User</th>
                 <th className="px-4 py-3 font-medium">Plan</th>

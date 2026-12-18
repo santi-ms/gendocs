@@ -9,11 +9,7 @@ const PR_FILES = [
   { path: "docs/auth/sessions.md", action: "Created" },
 ];
 
-const SOURCE_FILES = [
-  "src/api/routes.ts",
-  "src/models/user.schema.ts",
-  "src/auth/sessions.ts",
-];
+const SOURCE_FILES = ["src/api/routes.ts", "src/models/user.schema.ts", "src/auth/sessions.ts"];
 
 export function WorkflowPreview() {
   return (

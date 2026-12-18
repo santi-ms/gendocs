@@ -57,12 +57,7 @@ export function OnboardingForm(props: Props) {
       />
     );
   }
-  return (
-    <PendingPoller
-      installationId={props.installationId}
-      initialPlan={props.userPlan}
-    />
-  );
+  return <PendingPoller installationId={props.installationId} initialPlan={props.userPlan} />;
 }
 
 /* ---------- Pending: poll until repos appear ---------- */
@@ -90,10 +85,9 @@ function PendingPoller({
       if (cancelled) return;
       attemptsRef.current += 1;
       try {
-        const res = await fetch(
-          `/api/onboarding/status?installation_id=${installationId}`,
-          { cache: "no-store" },
-        );
+        const res = await fetch(`/api/onboarding/status?installation_id=${installationId}`, {
+          cache: "no-store",
+        });
         const json = (await res.json()) as
           | { ready: true; accountLogin: string; userPlan: PlanTier; repos: RepoRow[] }
           | { ready: false; reason: string; accountLogin?: string };
@@ -169,9 +163,8 @@ function TimeoutBody() {
         Still waiting on GitHub
       </div>
       <p className="max-w-sm text-xs text-[var(--color-muted)]">
-        The install event hasn&apos;t arrived after 30 seconds. Try refreshing — if it
-        still doesn&apos;t show up, reopen the GitHub App settings and confirm the install
-        finished.
+        The install event hasn&apos;t arrived after 30 seconds. Try refreshing — if it still
+        doesn&apos;t show up, reopen the GitHub App settings and confirm the install finished.
       </p>
       <Button onClick={() => window.location.reload()} variant="secondary" size="sm">
         Refresh
@@ -189,8 +182,8 @@ function NoReposBody({ accountLogin }: { accountLogin: string }) {
       <p className="max-w-sm text-xs text-[var(--color-muted)]">
         The install on{" "}
         <span className="font-mono text-[var(--color-foreground)]">{accountLogin}</span>{" "}
-        doesn&apos;t have access to any repos. Open the GitHub App settings, grant access,
-        then reload this page.
+        doesn&apos;t have access to any repos. Open the GitHub App settings, grant access, then
+        reload this page.
       </p>
     </div>
   );
@@ -208,9 +201,7 @@ function ConfigureFlow({
   initialRepos: RepoRow[];
 }) {
   // Skip the plan step if the user already chose a plan in a prior session.
-  const [step, setStep] = useState<"plan" | "repos">(
-    initialPlan === "free" ? "plan" : "repos",
-  );
+  const [step, setStep] = useState<"plan" | "repos">(initialPlan === "free" ? "plan" : "repos");
   const [plan, setPlan] = useState<PlanTier>(initialPlan);
 
   if (step === "plan") {
@@ -251,16 +242,8 @@ function PlanStep({
           onSelect={() => onContinue("free")}
           ctaLabel="Continue with Free"
         />
-        <PlanCard
-          plan="pro"
-          onSelect={() => setRedeemOpen(true)}
-          ctaLabel="I have a Pro code"
-        />
-        <PlanCard
-          plan="max"
-          onSelect={() => setRedeemOpen(true)}
-          ctaLabel="I have a Max code"
-        />
+        <PlanCard plan="pro" onSelect={() => setRedeemOpen(true)} ctaLabel="I have a Pro code" />
+        <PlanCard plan="max" onSelect={() => setRedeemOpen(true)} ctaLabel="I have a Max code" />
       </div>
 
       {redeemOpen && (
@@ -290,9 +273,7 @@ function PlanCard({
       )}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <div className="text-sm font-semibold text-[var(--color-foreground)]">
-          {limits.label}
-        </div>
+        <div className="text-sm font-semibold text-[var(--color-foreground)]">{limits.label}</div>
         <div className="font-mono text-xs text-[var(--color-muted)]">
           {limits.priceUsd === 0 ? "Free" : `$${limits.priceUsd}/mo`}
         </div>
@@ -303,8 +284,8 @@ function PlanCard({
           {limits.repos} repo{limits.repos === 1 ? "" : "s"}
         </li>
         <li className="flex items-center gap-2">
-          <Check className="size-3 text-[var(--color-accent)]" />
-          ~{Math.round(limits.capacityUsd / 0.05)} pages/mo capacity
+          <Check className="size-3 text-[var(--color-accent)]" />~
+          {Math.round(limits.capacityUsd / 0.05)} pages/mo capacity
         </li>
         <li className="flex items-center gap-2">
           <Check className="size-3 text-[var(--color-accent)]" />
@@ -356,9 +337,7 @@ function RedeemInline({
       onSubmit={submit}
       className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-background)] p-4"
     >
-      <div className="text-sm font-medium text-[var(--color-foreground)]">
-        Redeem your code
-      </div>
+      <div className="text-sm font-medium text-[var(--color-foreground)]">Redeem your code</div>
       <Input
         value={code}
         onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -380,13 +359,7 @@ function RedeemInline({
 
 /* ---------- Step 2: per-repo language + profile ---------- */
 
-function ReposStep({
-  plan,
-  initialRepos,
-}: {
-  plan: PlanTier;
-  initialRepos: RepoRow[];
-}) {
+function ReposStep({ plan, initialRepos }: { plan: PlanTier; initialRepos: RepoRow[] }) {
   const router = useRouter();
   const limits = PLAN_LIMITS[plan];
   const [isPending, startTransition] = useTransition();
@@ -420,7 +393,9 @@ function ReposStep({
           docProfile: profiles[r.id],
         }));
       if (payload.length === 0) {
-        setError("All connected repos are over your plan limit. Upgrade or disconnect repos to continue.");
+        setError(
+          "All connected repos are over your plan limit. Upgrade or disconnect repos to continue.",
+        );
         return;
       }
       const res = await fetch("/api/onboarding/language", {
@@ -445,10 +420,7 @@ function ReposStep({
           return (
             <li
               key={repo.id}
-              className={cn(
-                "flex flex-col gap-3 px-6 py-4",
-                blocked && "opacity-60",
-              )}
+              className={cn("flex flex-col gap-3 px-6 py-4", blocked && "opacity-60")}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="font-mono text-sm text-[var(--color-foreground)]">

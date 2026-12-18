@@ -36,13 +36,7 @@ interface AppShellUser {
  * mobile. Auto-closes the drawer on route change so navigating from the
  * mobile menu doesn't leave it covering the content.
  */
-export function AppShell({
-  user,
-  children,
-}: {
-  user: AppShellUser;
-  children: React.ReactNode;
-}) {
+export function AppShell({ user, children }: { user: AppShellUser; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -53,11 +47,7 @@ export function AppShell({
   return (
     <Ctx.Provider value={{ open, setOpen }}>
       <div className="flex min-h-screen bg-[var(--color-background)]">
-        <AppSidebar
-          user={user}
-          mobileOpen={open}
-          onClose={() => setOpen(false)}
-        />
+        <AppSidebar user={user} mobileOpen={open} onClose={() => setOpen(false)} />
         <div className="flex w-full flex-1 flex-col md:ml-[240px]">{children}</div>
       </div>
     </Ctx.Provider>

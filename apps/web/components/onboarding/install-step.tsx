@@ -16,8 +16,8 @@ export function InstallStep({ onNext }: Props) {
         Install the Gendocs GitHub App
       </h1>
       <p className="mx-auto mt-3 max-w-md text-sm text-[var(--color-muted)]">
-        Gendocs needs read access to the repos you want to document and write access to open
-        Pull Requests. We request only the minimum permissions required.
+        Gendocs needs read access to the repos you want to document and write access to open Pull
+        Requests. We request only the minimum permissions required.
       </p>
       <div className="mt-8 flex flex-col items-center gap-3">
         <Button variant="light" size="lg" onClick={onNext}>

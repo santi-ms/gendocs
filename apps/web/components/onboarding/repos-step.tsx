@@ -14,8 +14,18 @@ interface Repo {
 }
 
 const MOCK_REPOS: Repo[] = [
-  { name: "santi/api-gateway-service", language: "TS", languageColor: "#3178C6", lastCommit: "2m ago" },
-  { name: "santi/core-auth-rust", language: "Rust", languageColor: "#DEA584", lastCommit: "1h ago" },
+  {
+    name: "santi/api-gateway-service",
+    language: "TS",
+    languageColor: "#3178C6",
+    lastCommit: "2m ago",
+  },
+  {
+    name: "santi/core-auth-rust",
+    language: "Rust",
+    languageColor: "#DEA584",
+    lastCommit: "1h ago",
+  },
   { name: "santi/web-dashboard", language: "TSX", languageColor: "#3178C6", lastCommit: "4h ago" },
   { name: "santi/billing-worker", language: "Go", languageColor: "#00ADD8", lastCommit: "1d ago" },
   { name: "santi/marketing-site", language: "TSX", languageColor: "#3178C6", lastCommit: "3d ago" },
@@ -69,7 +79,10 @@ export function ReposStep({ onConnect, onBack }: Props) {
           </thead>
           <tbody className="divide-y divide-[var(--color-border)]">
             {filtered.map((repo) => (
-              <tr key={repo.name} className="transition-colors hover:bg-[var(--color-surface-elevated)]">
+              <tr
+                key={repo.name}
+                className="transition-colors hover:bg-[var(--color-surface-elevated)]"
+              >
                 <td className="px-4 py-3 font-mono text-sm text-[var(--color-foreground)]">
                   {repo.name}
                 </td>
@@ -92,10 +105,7 @@ export function ReposStep({ onConnect, onBack }: Props) {
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td
-                  colSpan={4}
-                  className="px-4 py-8 text-center text-xs text-[var(--color-muted)]"
-                >
+                <td colSpan={4} className="px-4 py-8 text-center text-xs text-[var(--color-muted)]">
                   No repositories match &ldquo;{query}&rdquo;.
                 </td>
               </tr>

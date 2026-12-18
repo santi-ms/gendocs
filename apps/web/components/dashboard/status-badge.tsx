@@ -11,10 +11,7 @@ import { cn } from "@/lib/utils";
  */
 export type RepoUiStatus = "active" | "generating" | "error" | "pending" | "paused";
 
-const STATUS_COPY: Record<
-  RepoUiStatus,
-  { label: string; dotClass: string; textClass?: string }
-> = {
+const STATUS_COPY: Record<RepoUiStatus, { label: string; dotClass: string; textClass?: string }> = {
   active: {
     label: "Active",
     dotClass: "bg-[var(--color-accent)] shadow-[0_0_8px_rgba(34,197,94,0.45)]",
@@ -38,13 +35,7 @@ const STATUS_COPY: Record<
   },
 };
 
-export function StatusBadge({
-  status,
-  className,
-}: {
-  status: RepoUiStatus;
-  className?: string;
-}) {
+export function StatusBadge({ status, className }: { status: RepoUiStatus; className?: string }) {
   const copy = STATUS_COPY[status];
   return (
     <span className={cn("inline-flex items-center gap-2 text-xs", className)}>

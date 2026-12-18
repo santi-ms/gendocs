@@ -68,7 +68,10 @@ export async function runPlan(args: PlanArgs): Promise<ChangeSet> {
 }
 
 function describeReason(action: DocAction, files: string[]): string {
-  const sample = files.slice(0, 3).map((f) => path.basename(f)).join(", ");
+  const sample = files
+    .slice(0, 3)
+    .map((f) => path.basename(f))
+    .join(", ");
   const more = files.length > 3 ? ` and ${files.length - 3} more` : "";
   return `${action} due to changes in ${sample}${more}`;
 }

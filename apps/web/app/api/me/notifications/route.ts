@@ -31,10 +31,7 @@ export async function PATCH(req: Request) {
   }
 
   const db = getDb();
-  await db
-    .update(users)
-    .set({ emailNotifications: enabled })
-    .where(eq(users.id, auth.user.id));
+  await db.update(users).set({ emailNotifications: enabled }).where(eq(users.id, auth.user.id));
 
   return NextResponse.json({ ok: true, enabled });
 }

@@ -125,9 +125,7 @@ export function CodeForm() {
 
       {error && <p className="text-xs text-[var(--color-danger)]">{error}</p>}
       {created && (
-        <p className="font-mono text-xs text-[var(--color-accent)]">
-          Created: {created}
-        </p>
+        <p className="font-mono text-xs text-[var(--color-accent)]">Created: {created}</p>
       )}
 
       <div className="flex justify-end">

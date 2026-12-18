@@ -31,8 +31,7 @@ export const docUpdateFn = inngest.createFunction(
   },
   { event: "github/repo-changed" },
   async ({ event, step, logger, runId }) => {
-    const { installationId, repoFullName, defaultBranch, fromSha, toSha, fullRebuild } =
-      event.data;
+    const { installationId, repoFullName, defaultBranch, fromSha, toSha, fullRebuild } = event.data;
 
     // Look up the repo row so we can attach jobs to it. If the repo isn't in
     // our DB yet (e.g. webhook arrived before the install event was processed),

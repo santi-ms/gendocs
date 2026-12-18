@@ -10,9 +10,7 @@ interface PageProps {
 
 export default async function SignInPage({ searchParams }: PageProps) {
   const { next, error } = await searchParams;
-  const loginHref = next
-    ? `/api/auth/login?next=${encodeURIComponent(next)}`
-    : "/api/auth/login";
+  const loginHref = next ? `/api/auth/login?next=${encodeURIComponent(next)}` : "/api/auth/login";
 
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6">

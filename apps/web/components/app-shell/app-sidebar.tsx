@@ -4,15 +4,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import {
-  Activity,
-  FolderGit2,
-  Gauge,
-  LogOut,
-  Settings,
-  Shield,
-  X,
-} from "lucide-react";
+import { Activity, FolderGit2, Gauge, LogOut, Settings, Shield, X } from "lucide-react";
 
 import { LogoMark } from "@/components/brand/logo";
 import type { PlanTier } from "@/lib/db/schema";
@@ -135,7 +127,7 @@ export function AppSidebar({
           {/* Capacity microbar (linked to Plan tab). */}
           <Link
             href={"/settings?tab=plan" as Route}
-            className="mb-2 flex flex-col gap-1.5 rounded-[var(--radius-sm)] px-3 py-2 transition-colors hover:bg-[var(--color-surface-elevated)]/60"
+            className="hover:bg-[var(--color-surface-elevated)]/60 mb-2 flex flex-col gap-1.5 rounded-[var(--radius-sm)] px-3 py-2 transition-colors"
           >
             <div className="flex items-center justify-between text-xs">
               <span
@@ -148,9 +140,7 @@ export function AppSidebar({
               >
                 {PLAN_LIMITS[user.plan].label}
               </span>
-              <span className="text-[var(--color-muted)]">
-                {Math.round(user.capacityPct)}%
-              </span>
+              <span className="text-[var(--color-muted)]">{Math.round(user.capacityPct)}%</span>
             </div>
             <div className="h-1 overflow-hidden rounded-full bg-[var(--color-background)]">
               <div
@@ -170,7 +160,7 @@ export function AppSidebar({
           {user.isAdmin && (
             <Link
               href={"/admin" as Route}
-              className="mb-1 flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--color-muted)] transition-colors hover:bg-[var(--color-surface-elevated)]/60 hover:text-[var(--color-foreground)]"
+              className="hover:bg-[var(--color-surface-elevated)]/60 mb-1 flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2 text-sm text-[var(--color-muted)] transition-colors hover:text-[var(--color-foreground)]"
             >
               <Shield className="size-4" />
               Admin

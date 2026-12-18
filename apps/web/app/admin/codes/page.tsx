@@ -15,9 +15,9 @@ export default async function AdminCodesPage() {
           Redemption codes
         </h1>
         <p className="mt-1.5 text-sm text-[var(--color-muted)]">
-          Create codes that users can redeem to upgrade their plan. Codes that
-          have been fully redeemed stay in the table for audit; deleting one
-          stops new redemptions but doesn&apos;t affect users who already used it.
+          Create codes that users can redeem to upgrade their plan. Codes that have been fully
+          redeemed stay in the table for audit; deleting one stops new redemptions but doesn&apos;t
+          affect users who already used it.
         </p>
       </div>
 
@@ -33,7 +33,7 @@ export default async function AdminCodesPage() {
           </div>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[var(--color-border)] bg-[var(--color-background)]/40">
+            <thead className="bg-[var(--color-background)]/40 border-b border-[var(--color-border)]">
               <tr className="text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
                 <th className="px-4 py-3 font-medium">Code</th>
                 <th className="px-4 py-3 font-medium">Plan</th>
@@ -49,9 +49,7 @@ export default async function AdminCodesPage() {
                 const expired = c.expiresAt && c.expiresAt.getTime() < Date.now();
                 return (
                   <tr key={c.id}>
-                    <td className="px-4 py-3 font-mono text-[var(--color-foreground)]">
-                      {c.code}
-                    </td>
+                    <td className="px-4 py-3 font-mono text-[var(--color-foreground)]">{c.code}</td>
                     <td className="px-4 py-3 text-[var(--color-muted)]">{c.grantsPlan}</td>
                     <td className="px-4 py-3 text-[var(--color-muted)]">
                       {c.usesCount} / {c.maxUses}
@@ -71,9 +69,7 @@ export default async function AdminCodesPage() {
                         "—"
                       )}
                     </td>
-                    <td className="px-4 py-3 text-[var(--color-muted)]">
-                      {timeAgo(c.createdAt)}
-                    </td>
+                    <td className="px-4 py-3 text-[var(--color-muted)]">{timeAgo(c.createdAt)}</td>
                     <td className="px-4 py-3 text-right">
                       <CodeRowActions codeId={c.id} />
                     </td>

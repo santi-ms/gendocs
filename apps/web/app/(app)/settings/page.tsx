@@ -14,19 +14,9 @@ import {
   listInstallationsByUser,
   listReposByUser,
 } from "@/lib/db/repository";
-import type {
-  DocProfile,
-  Installation,
-  RepoLanguage,
-  User,
-} from "@/lib/db/schema";
+import type { DocProfile, Installation, RepoLanguage, User } from "@/lib/db/schema";
 import { timeAgo } from "@/lib/format";
-import {
-  capacityPct,
-  currentPeriodBounds,
-  DOC_PROFILE_LABELS,
-  PLAN_LIMITS,
-} from "@/lib/plans";
+import { capacityPct, currentPeriodBounds, DOC_PROFILE_LABELS, PLAN_LIMITS } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -46,8 +36,7 @@ interface Props {
 export default async function SettingsPage({ searchParams }: Props) {
   const user = await requireUser();
   const { tab: tabParam } = await searchParams;
-  const tab: TabKey =
-    tabParam === "plan" ? "plan" : tabParam === "repos" ? "repos" : "account";
+  const tab: TabKey = tabParam === "plan" ? "plan" : tabParam === "repos" ? "repos" : "account";
 
   const [userInstalls, repoRows, period, repoCount] = await Promise.all([
     listInstallationsByUser(user.id),
@@ -91,9 +80,7 @@ export default async function SettingsPage({ searchParams }: Props) {
             </div>
           </div>
 
-          {tab === "account" && (
-            <AccountTab user={user} installations={userInstalls} />
-          )}
+          {tab === "account" && <AccountTab user={user} installations={userInstalls} />}
           {tab === "plan" && (
             <PlanTab
               user={user}
@@ -102,12 +89,7 @@ export default async function SettingsPage({ searchParams }: Props) {
               periodJobsCount={period.jobsCount}
             />
           )}
-          {tab === "repos" && (
-            <ReposTab
-              userPlan={user.plan}
-              repos={repoRows.map((r) => r.repo)}
-            />
-          )}
+          {tab === "repos" && <ReposTab userPlan={user.plan} repos={repoRows.map((r) => r.repo)} />}
         </div>
       </main>
     </>
@@ -162,17 +144,14 @@ function AccountTab({
 
       <Card title="Installations">
         <div className="mb-4 flex flex-col gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2.5">
-          <div className="text-xs text-[var(--color-foreground)]">
-            Missing an install?
-          </div>
+          <div className="text-xs text-[var(--color-foreground)]">Missing an install?</div>
           <div className="text-[11px] text-[var(--color-muted)]">
-            Re-authenticate to refresh org installs you can manage. Useful if you
-            installed the App in a browser without a session, or after renaming
-            your GitHub login.
+            Re-authenticate to refresh org installs you can manage. Useful if you installed the App
+            in a browser without a session, or after renaming your GitHub login.
           </div>
           <a
             href="/api/auth/login?next=%2Fsettings"
-            className="mt-1.5 self-start inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-xs text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-elevated)]"
+            className="mt-1.5 inline-flex items-center gap-1.5 self-start rounded-[var(--radius-sm)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1 text-xs text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-surface-elevated)]"
           >
             Reconnect with GitHub
           </a>
@@ -252,11 +231,9 @@ function PlanTab({
                 {limits.label}
               </div>
               <div className="mt-0.5 text-xs text-[var(--color-muted)]">
-                {limits.priceUsd === 0 ? "Free" : `$${limits.priceUsd}/mo`} ·{" "}
-                {repoCount} / {limits.repos} repos used
-                {user.planUpdatedAt
-                  ? ` · upgraded ${timeAgo(user.planUpdatedAt)}`
-                  : ""}
+                {limits.priceUsd === 0 ? "Free" : `$${limits.priceUsd}/mo`} · {repoCount} /{" "}
+                {limits.repos} repos used
+                {user.planUpdatedAt ? ` · upgraded ${timeAgo(user.planUpdatedAt)}` : ""}
               </div>
             </div>
             <span
@@ -355,7 +332,7 @@ function ReposTab({
               <div className="min-w-0 font-mono text-sm text-[var(--color-foreground)]">
                 {r.fullName}
                 {r.overLimit && (
-                  <span className="ml-2 rounded-full border border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--color-danger)]">
+                  <span className="border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 ml-2 rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider text-[var(--color-danger)]">
                     over plan
                   </span>
                 )}

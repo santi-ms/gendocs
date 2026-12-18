@@ -24,7 +24,10 @@ export function CoverageBar({
   return (
     <div className={cn("flex items-center gap-3", className)}>
       <div className="h-1 w-24 overflow-hidden rounded-full bg-[var(--color-border)]">
-        <div className={cn("h-full transition-all", fillClass)} style={{ width: `${pct * 100}%` }} />
+        <div
+          className={cn("h-full transition-all", fillClass)}
+          style={{ width: `${pct * 100}%` }}
+        />
       </div>
       <span className="font-mono text-[11px] text-[var(--color-muted)]">
         {known ? `${Math.round(pct * 100)}%` : "—"}

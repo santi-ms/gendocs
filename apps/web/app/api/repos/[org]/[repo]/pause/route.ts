@@ -18,10 +18,7 @@ import { installations, repos } from "@/lib/db/schema";
  * Auth: same shape as language/profile endpoints — 404 hides the repo
  * from non-owners.
  */
-export async function POST(
-  req: Request,
-  ctx: { params: Promise<{ org: string; repo: string }> },
-) {
+export async function POST(req: Request, ctx: { params: Promise<{ org: string; repo: string }> }) {
   const csrf = assertSameOrigin(req);
   if (csrf) return csrf;
   const auth = await requireUserOr401();

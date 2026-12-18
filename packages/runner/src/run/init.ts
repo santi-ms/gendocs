@@ -106,6 +106,7 @@ function buildConfigChange(config: GendocsConfig): DocChange {
     docPath: CONFIG_FILENAME,
     kind: "create",
     after: JSON.stringify(config, null, 2) + "\n",
-    rationale: "Auto-generated config — edit the include/exclude globs to scope what gendocs documents",
+    rationale:
+      "Auto-generated config — edit the include/exclude globs to scope what gendocs documents",
   };
 }

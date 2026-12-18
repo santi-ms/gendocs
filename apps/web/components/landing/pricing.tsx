@@ -72,7 +72,7 @@ export function Pricing() {
                 </div>
               )}
               <h3 className="text-lg font-semibold text-[var(--color-foreground)]">{tier.name}</h3>
-              <div className="mt-4 mb-8">
+              <div className="mb-8 mt-4">
                 <span className="text-3xl font-semibold tracking-tight text-[var(--color-foreground)]">
                   {tier.price}
                 </span>
@@ -82,10 +82,7 @@ export function Pricing() {
               </div>
               <ul className="mb-8 flex-1 space-y-2.5">
                 {tier.features.map((f) => (
-                  <li
-                    key={f}
-                    className="flex items-start gap-2 text-sm text-[var(--color-muted)]"
-                  >
+                  <li key={f} className="flex items-start gap-2 text-sm text-[var(--color-muted)]">
                     <Check className="mt-0.5 size-4 shrink-0 text-[var(--color-accent)]" />
                     {f}
                   </li>

@@ -20,15 +20,7 @@ export function LogoMark({ size = 28, className }: LogoProps) {
       className={className}
       aria-hidden="true"
     >
-      <rect
-        x="5"
-        y="3"
-        width="14"
-        height="22"
-        rx="2"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
+      <rect x="5" y="3" width="14" height="22" rx="2" stroke="currentColor" strokeWidth="1.5" />
       <path
         d="M9 9h6M9 13h6M9 17h3"
         stroke="currentColor"

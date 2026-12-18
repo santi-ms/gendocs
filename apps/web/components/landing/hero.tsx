@@ -21,8 +21,10 @@ export function Hero() {
           Documentation that updates itself.
         </h1>
         <p className="mx-auto mt-6 max-w-2xl text-pretty text-base text-[var(--color-muted)] md:text-lg">
-          Gendocs reads your repo, generates a <code className="font-mono text-[var(--color-foreground)]">/docs</code> folder, and opens a Pull Request every time your code changes.
-          No hosting, no lock-in — just Markdown in your repo.
+          Gendocs reads your repo, generates a{" "}
+          <code className="font-mono text-[var(--color-foreground)]">/docs</code> folder, and opens
+          a Pull Request every time your code changes. No hosting, no lock-in — just Markdown in
+          your repo.
         </p>
         <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Button variant="primary" size="lg" asChild>

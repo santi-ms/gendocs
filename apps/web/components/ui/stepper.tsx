@@ -26,8 +26,7 @@ export function Stepper({ steps, currentIndex }: StepperProps) {
               <div
                 className={cn(
                   "flex size-6 items-center justify-center rounded-full text-[11px] font-medium transition-colors",
-                  isCompleted &&
-                    "bg-[var(--color-accent)] text-[var(--color-accent-foreground)]",
+                  isCompleted && "bg-[var(--color-accent)] text-[var(--color-accent-foreground)]",
                   isCurrent && "bg-[var(--color-accent)] text-[var(--color-accent-foreground)]",
                   !isCompleted &&
                     !isCurrent &&
@@ -39,7 +38,7 @@ export function Stepper({ steps, currentIndex }: StepperProps) {
               <span
                 className={cn(
                   "text-[11px] font-medium uppercase tracking-wider transition-colors",
-                  (isCompleted || isCurrent)
+                  isCompleted || isCurrent
                     ? "text-[var(--color-foreground)]"
                     : "text-[var(--color-muted)]",
                 )}

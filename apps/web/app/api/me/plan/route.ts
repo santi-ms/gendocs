@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { requireUserOr401 } from "@/lib/auth";
-import {
-  countActiveReposForUser,
-  ensureCurrentUsagePeriod,
-} from "@/lib/db/repository";
+import { countActiveReposForUser, ensureCurrentUsagePeriod } from "@/lib/db/repository";
 import { capacityPct, currentPeriodBounds, PLAN_LIMITS } from "@/lib/plans";
 
 /**
