@@ -22,6 +22,7 @@ producto no existe y se rediseña la estrategia antes de seguir.
 ## 2. Alcance y no-alcance
 
 **Incluye:**
+
 - CLI en TypeScript con 3 comandos (`init`, `update`, `diff`).
 - Modelo de datos completo: `RepoIndex`, `DocMap`, `ChangeSet`, `DocPatch`.
 - Schema del archivo `gendocs.config.json`.
@@ -29,6 +30,7 @@ producto no existe y se rediseña la estrategia antes de seguir.
 - Pruebas contra 3 repos reales.
 
 **No incluye (queda para fases siguientes):**
+
 - GitHub App / webhooks.
 - Multi-tenant, auth, DB.
 - Frontend / dashboard.
@@ -40,14 +42,14 @@ producto no existe y se rediseña la estrategia antes de seguir.
 
 ## 3. Glosario
 
-| Término | Definición |
-|---|---|
-| **Repo target** | El repositorio del cliente que recibe la doc. En Fase 0, un path local. |
-| **Doc** | Archivos `.md` dentro del directorio `output.dir` (default `docs/`) del repo target. |
-| **Job** | Una corrida completa del CLI: clonar/leer → indexar → planear → generar → escribir. |
-| **DocMap** | La relación código→doc: qué archivos de doc dependen de qué archivos de código. |
-| **ChangeSet** | El delta entre dos commits + las docs afectadas que se derivan de ese delta. |
-| **DocPatch** | La salida del job: qué archivos `.md` se crean, editan o borran y por qué. |
+| Término         | Definición                                                                           |
+| --------------- | ------------------------------------------------------------------------------------ |
+| **Repo target** | El repositorio del cliente que recibe la doc. En Fase 0, un path local.              |
+| **Doc**         | Archivos `.md` dentro del directorio `output.dir` (default `docs/`) del repo target. |
+| **Job**         | Una corrida completa del CLI: clonar/leer → indexar → planear → generar → escribir.  |
+| **DocMap**      | La relación código→doc: qué archivos de doc dependen de qué archivos de código.      |
+| **ChangeSet**   | El delta entre dos commits + las docs afectadas que se derivan de ese delta.         |
+| **DocPatch**    | La salida del job: qué archivos `.md` se crean, editan o borran y por qué.           |
 
 ---
 
@@ -86,25 +88,25 @@ Snapshot del repo después de leerlo. Se persiste en `.gendocs/index.json`.
 
 ```ts
 type RepoIndex = {
-  repoId: string;            // hash estable del path/URL del repo
-  commitSha: string;         // SHA del commit indexado
-  generatedAt: string;       // ISO 8601
+  repoId: string; // hash estable del path/URL del repo
+  commitSha: string; // SHA del commit indexado
+  generatedAt: string; // ISO 8601
   config: GendocsConfig;
   files: IndexedFile[];
-  symbols: Symbol[];         // opcional en Fase 0; vacío si no se extrae
+  symbols: Symbol[]; // opcional en Fase 0; vacío si no se extrae
 };
 
 type IndexedFile = {
-  path: string;              // relativo al repo root, con /
-  language: string;          // 'ts' | 'tsx' | 'js' | 'py' | 'go' | 'md' | ...
-  hash: string;              // sha256 del contenido
-  size: number;              // bytes
-  exports?: string[];        // top-level exports si el lenguaje lo permite
+  path: string; // relativo al repo root, con /
+  language: string; // 'ts' | 'tsx' | 'js' | 'py' | 'go' | 'md' | ...
+  hash: string; // sha256 del contenido
+  size: number; // bytes
+  exports?: string[]; // top-level exports si el lenguaje lo permite
 };
 
 type Symbol = {
   name: string;
-  kind: 'function' | 'class' | 'type' | 'interface' | 'const' | 'enum';
+  kind: "function" | "class" | "type" | "interface" | "const" | "enum";
   file: string;
   line: number;
   exported: boolean;
@@ -124,14 +126,14 @@ type DocMap = {
 };
 
 type DocEntry = {
-  docPath: string;           // 'docs/auth/sessions.md'
+  docPath: string; // 'docs/auth/sessions.md'
   title: string;
   description?: string;
-  source: string[];          // globs: ['src/auth/**', 'src/lib/jwt.ts']
-  generated: boolean;        // false si el .md fue escrito a mano y se respeta
+  source: string[]; // globs: ['src/auth/**', 'src/lib/jwt.ts']
+  generated: boolean; // false si el .md fue escrito a mano y se respeta
   lastSync?: {
-    sourceCommit: string;    // SHA del último commit que disparó update
-    docHash: string;         // hash del .md al momento de la última escritura
+    sourceCommit: string; // SHA del último commit que disparó update
+    docHash: string; // hash del .md al momento de la última escritura
   };
 };
 ```
@@ -160,24 +162,24 @@ type ChangeSet = {
   fromSha: string;
   toSha: string;
   fileChanges: FileChange[];
-  affectedDocs: AffectedDoc[];    // cruce de fileChanges con DocMap
+  affectedDocs: AffectedDoc[]; // cruce de fileChanges con DocMap
 };
 
 type FileChange = {
   path: string;
-  changeKind: 'added' | 'modified' | 'deleted' | 'renamed';
-  oldPath?: string;               // solo si renamed
-  diff: string;                   // unified diff
-  significance?: Significance;    // poblado por el step "planning"
+  changeKind: "added" | "modified" | "deleted" | "renamed";
+  oldPath?: string; // solo si renamed
+  diff: string; // unified diff
+  significance?: Significance; // poblado por el step "planning"
 };
 
-type Significance = 'cosmetic' | 'minor' | 'significant';
+type Significance = "cosmetic" | "minor" | "significant";
 
 type AffectedDoc = {
   docPath: string;
-  triggerFiles: string[];         // archivos de código que la afectan
-  action: 'update' | 'create' | 'delete' | 'review';
-  reason: string;                 // texto humano: por qué se considera afectada
+  triggerFiles: string[]; // archivos de código que la afectan
+  action: "update" | "create" | "delete" | "review";
+  reason: string; // texto humano: por qué se considera afectada
 };
 ```
 
@@ -191,22 +193,22 @@ type DocPatch = {
   jobId: string;
   fromSha: string;
   toSha: string;
-  summary: string;                // 1-3 frases, va en la descripción del PR
+  summary: string; // 1-3 frases, va en la descripción del PR
   changes: DocChange[];
   metadata: {
     tokensUsed: number;
     durationMs: number;
     model: string;
-    cost?: number;                // estimado en USD si se calcula
+    cost?: number; // estimado en USD si se calcula
   };
 };
 
 type DocChange = {
   docPath: string;
-  kind: 'create' | 'update' | 'delete';
-  before?: string;                // null si create
-  after?: string;                 // null si delete
-  rationale: string;              // por qué cambió este archivo en concreto
+  kind: "create" | "update" | "delete";
+  before?: string; // null si create
+  after?: string; // null si delete
+  rationale: string; // por qué cambió este archivo en concreto
 };
 ```
 
@@ -221,30 +223,38 @@ queued → cloning → indexing → mapping → diffing → planning → generat
                                                                                     ↘ failed
 ```
 
-| Paso | Qué hace | Outputs |
-|---|---|---|
-| `cloning` | Asegura que el repo está local en el SHA pedido. | — |
-| `indexing` | Construye `RepoIndex`. | `RepoIndex` persistido. |
-| `mapping` | Lee frontmatter de docs existentes, arma `DocMap`. | `DocMap` en memoria. |
-| `diffing` | Calcula `FileChange[]` entre `fromSha` y `toSha`. Solo `update`. | Lista de cambios. |
-| `planning` | Cruza cambios con `DocMap`, evalúa significancia, arma `ChangeSet`. | `ChangeSet` completo. |
-| `generating` | Llama al LLM por cada `AffectedDoc`, produce `DocChange[]`. | `DocPatch`. |
-| `writing` | Escribe los cambios al filesystem. | docs actualizados. |
+| Paso         | Qué hace                                                            | Outputs                 |
+| ------------ | ------------------------------------------------------------------- | ----------------------- |
+| `cloning`    | Asegura que el repo está local en el SHA pedido.                    | —                       |
+| `indexing`   | Construye `RepoIndex`.                                              | `RepoIndex` persistido. |
+| `mapping`    | Lee frontmatter de docs existentes, arma `DocMap`.                  | `DocMap` en memoria.    |
+| `diffing`    | Calcula `FileChange[]` entre `fromSha` y `toSha`. Solo `update`.    | Lista de cambios.       |
+| `planning`   | Cruza cambios con `DocMap`, evalúa significancia, arma `ChangeSet`. | `ChangeSet` completo.   |
+| `generating` | Llama al LLM por cada `AffectedDoc`, produce `DocChange[]`.         | `DocPatch`.             |
+| `writing`    | Escribe los cambios al filesystem.                                  | docs actualizados.      |
 
 ```ts
 type JobEvent = {
   jobId: string;
   step: JobStep;
-  status: 'started' | 'progress' | 'completed' | 'failed';
+  status: "started" | "progress" | "completed" | "failed";
   timestamp: string;
   message?: string;
-  data?: unknown;                 // payload específico del paso
+  data?: unknown; // payload específico del paso
   error?: { code: string; message: string; stack?: string };
 };
 
 type JobStep =
-  | 'queued' | 'cloning' | 'indexing' | 'mapping' | 'diffing'
-  | 'planning' | 'generating' | 'writing' | 'done' | 'failed';
+  | "queued"
+  | "cloning"
+  | "indexing"
+  | "mapping"
+  | "diffing"
+  | "planning"
+  | "generating"
+  | "writing"
+  | "done"
+  | "failed";
 ```
 
 `init` salta `diffing` y `planning` (genera todo desde cero).
@@ -259,20 +269,20 @@ Archivo `gendocs.config.json` en la root del repo target.
 type GendocsConfig = {
   version: 1;
   output: {
-    dir: string;                  // default: 'docs'
-    style?: 'concise' | 'detailed';   // default: 'detailed'
+    dir: string; // default: 'docs'
+    style?: "concise" | "detailed"; // default: 'detailed'
   };
-  include: string[];              // globs a indexar (default: ['src/**', 'app/**', 'lib/**'])
-  exclude: string[];              // globs a ignorar (default: ['**/node_modules/**', '**/.next/**', '**/dist/**'])
-  language: 'es' | 'en';          // default: 'en'
+  include: string[]; // globs a indexar (default: ['src/**', 'app/**', 'lib/**'])
+  exclude: string[]; // globs a ignorar (default: ['**/node_modules/**', '**/.next/**', '**/dist/**'])
+  language: "es" | "en"; // default: 'en'
   pr: {
-    strategy: 'rolling' | 'per-merge';   // default: 'rolling'
-    branchName?: string;          // default: 'gendocs/auto-update'
-    targetBranch?: string;        // default: 'main'
+    strategy: "rolling" | "per-merge"; // default: 'rolling'
+    branchName?: string; // default: 'gendocs/auto-update'
+    targetBranch?: string; // default: 'main'
   };
   model?: {
-    provider: 'anthropic';
-    name: string;                 // default: 'claude-sonnet-4-6'
+    provider: "anthropic";
+    name: string; // default: 'claude-sonnet-4-6'
   };
 };
 ```
@@ -293,10 +303,10 @@ falla con mensajes de error específicos por campo.
 
 ### Changes
 
-| Doc | Action | Why |
-|---|---|---|
-| docs/auth/sessions.md | updated | changes in src/auth/sessions.ts |
-| docs/api/users.md | created | new endpoint in src/api/users/route.ts |
+| Doc                   | Action  | Why                                    |
+| --------------------- | ------- | -------------------------------------- |
+| docs/auth/sessions.md | updated | changes in src/auth/sessions.ts        |
+| docs/api/users.md     | created | new endpoint in src/api/users/route.ts |
 
 <details>
 <summary>Source files that triggered this update (3)</summary>
@@ -307,7 +317,8 @@ falla con mensajes de error específicos por campo.
 </details>
 
 ---
-*Generated by gendocs from {fromSha}..{toSha} · {tokensUsed} tokens · {duration}*
+
+_Generated by gendocs from {fromSha}..{toSha} · {tokensUsed} tokens · {duration}_
 ```
 
 ### 8.2. Output del CLI (Fase 0)
@@ -322,24 +333,24 @@ ejecutando el job.
 
 ### 9.1. Cerradas (defaults configurables)
 
-| Decisión | Valor por default | Razón |
-|---|---|---|
-| Mapeo código→doc | Frontmatter `source: [globs]` | Debuggable, sin pipeline de embeddings, el cliente ve la regla. |
-| Estrategia de PR | `rolling` (1 branch siempre abierto) | Evita ruido de PRs en repos activos. |
-| Trigger | `push` a default branch | Más simple que `pull_request`; `pr.opened` queda para Fase 2 como premium. |
-| Modelo default | `claude-sonnet-4-6` | Buen balance calidad/costo. Opus para repos grandes. |
-| Idioma default | `en` | Audiencia inicial global. |
-| Persistencia local | `.gendocs/` en el repo | Sin DB, sin servicio. Rebuilds reproducibles. |
+| Decisión           | Valor por default                    | Razón                                                                      |
+| ------------------ | ------------------------------------ | -------------------------------------------------------------------------- |
+| Mapeo código→doc   | Frontmatter `source: [globs]`        | Debuggable, sin pipeline de embeddings, el cliente ve la regla.            |
+| Estrategia de PR   | `rolling` (1 branch siempre abierto) | Evita ruido de PRs en repos activos.                                       |
+| Trigger            | `push` a default branch              | Más simple que `pull_request`; `pr.opened` queda para Fase 2 como premium. |
+| Modelo default     | `claude-sonnet-4-6`                  | Buen balance calidad/costo. Opus para repos grandes.                       |
+| Idioma default     | `en`                                 | Audiencia inicial global.                                                  |
+| Persistencia local | `.gendocs/` en el repo               | Sin DB, sin servicio. Rebuilds reproducibles.                              |
 
 ### 9.2. Abiertas — Fase 0 las cierra
 
-| Pregunta | Por qué importa | Cómo se resuelve |
-|---|---|---|
-| ¿Cómo se decide la `Significance` de un cambio? | Cambios cosméticos no deberían disparar regeneración. | Probar 2 enfoques: heurístico (líneas tocadas, archivo, tipo de cambio) vs. LLM call corta. Comparar costo/precisión. |
-| ¿Cuánto contexto se pasa al LLM en `generating`? | Pasar el repo entero es caro; pasar solo el diff pierde contexto. | Probar 3 niveles: solo archivos cambiados / archivos cambiados + sus dependencias / capítulo de doc + archivos linkeados. |
-| ¿Indexamos `Symbol`s o solo `IndexedFile`s? | Símbolos mejoran calidad pero suman complejidad. | Empezar sin símbolos, agregarlos solo si la calidad del output lo pide. |
-| ¿Qué hacemos con `.md` sin frontmatter? | Pueden ser docs escritas a mano o legacy. | Default: ignorar (no las tocamos). Comando `gendocs adopt` después que sugiere frontmatter, queda para Fase 1. |
-| ¿Cómo se representan dependencias entre docs? | Cambiar un símbolo puede afectar varias docs. | En Fase 0 cada doc se procesa independiente. Si los tests muestran inconsistencias entre docs, agregar paso de "consistency review" al final. |
+| Pregunta                                         | Por qué importa                                                   | Cómo se resuelve                                                                                                                              |
+| ------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| ¿Cómo se decide la `Significance` de un cambio?  | Cambios cosméticos no deberían disparar regeneración.             | Probar 2 enfoques: heurístico (líneas tocadas, archivo, tipo de cambio) vs. LLM call corta. Comparar costo/precisión.                         |
+| ¿Cuánto contexto se pasa al LLM en `generating`? | Pasar el repo entero es caro; pasar solo el diff pierde contexto. | Probar 3 niveles: solo archivos cambiados / archivos cambiados + sus dependencias / capítulo de doc + archivos linkeados.                     |
+| ¿Indexamos `Symbol`s o solo `IndexedFile`s?      | Símbolos mejoran calidad pero suman complejidad.                  | Empezar sin símbolos, agregarlos solo si la calidad del output lo pide.                                                                       |
+| ¿Qué hacemos con `.md` sin frontmatter?          | Pueden ser docs escritas a mano o legacy.                         | Default: ignorar (no las tocamos). Comando `gendocs adopt` después que sugiere frontmatter, queda para Fase 1.                                |
+| ¿Cómo se representan dependencias entre docs?    | Cambiar un símbolo puede afectar varias docs.                     | En Fase 0 cada doc se procesa independiente. Si los tests muestran inconsistencias entre docs, agregar paso de "consistency review" al final. |
 
 ---
 
@@ -348,11 +359,11 @@ ejecutando el job.
 Tres repos open-source, ejecución manual del CLI, evaluación cualitativa del
 output.
 
-| Repo | Tamaño | Por qué |
-|---|---|---|
-| Uno chico (lib utilitaria, ~20 archivos) | XS | Caso ideal, baseline de calidad. |
-| Uno mediano (Next.js app real) | M | Caso target, similar a clientes esperados. |
-| Uno con código feo / legacy | L | Stress test: ¿el modelo se rompe o produce ruido? |
+| Repo                                     | Tamaño | Por qué                                           |
+| ---------------------------------------- | ------ | ------------------------------------------------- |
+| Uno chico (lib utilitaria, ~20 archivos) | XS     | Caso ideal, baseline de calidad.                  |
+| Uno mediano (Next.js app real)           | M      | Caso target, similar a clientes esperados.        |
+| Uno con código feo / legacy              | L      | Stress test: ¿el modelo se rompe o produce ruido? |
 
 (Los nombres concretos se eligen al arrancar la implementación.)
 

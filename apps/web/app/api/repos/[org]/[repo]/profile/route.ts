@@ -5,12 +5,7 @@ import { requireUserOr401 } from "@/lib/auth";
 import { assertSameOrigin } from "@/lib/auth/csrf";
 import { getDb } from "@/lib/db/client";
 import { setRepoDocProfile } from "@/lib/db/repository";
-import {
-  docProfiles,
-  installations,
-  repos,
-  type DocProfile,
-} from "@/lib/db/schema";
+import { docProfiles, installations, repos, type DocProfile } from "@/lib/db/schema";
 import { PLAN_LIMITS } from "@/lib/plans";
 
 /**
@@ -21,10 +16,7 @@ import { PLAN_LIMITS } from "@/lib/plans";
  * owned by the caller, 403 if the requested profile isn't allowed on the
  * caller's plan (e.g. Free trying to pick `detailed`).
  */
-export async function PATCH(
-  req: Request,
-  ctx: { params: Promise<{ org: string; repo: string }> },
-) {
+export async function PATCH(req: Request, ctx: { params: Promise<{ org: string; repo: string }> }) {
   const csrf = assertSameOrigin(req);
   if (csrf) return csrf;
   const auth = await requireUserOr401();
@@ -50,10 +42,7 @@ export async function PATCH(
 
   const limits = PLAN_LIMITS[auth.user.plan];
   if (!limits.allowedProfiles.includes(profile as DocProfile)) {
-    return NextResponse.json(
-      { error: `${profile} requires a paid plan` },
-      { status: 403 },
-    );
+    return NextResponse.json({ error: `${profile} requires a paid plan` }, { status: 403 });
   }
 
   const db = getDb();

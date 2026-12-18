@@ -17,7 +17,7 @@ export function JobMiniStepper({
           className={cn(
             "h-1 flex-1 rounded-full transition-colors",
             s === "ok" && "bg-[var(--color-accent)]",
-            s === "active" && "bg-[var(--color-info)] animate-pulse",
+            s === "active" && "animate-pulse bg-[var(--color-info)]",
             s === "failed" && "bg-[var(--color-danger)]",
             s === "pending" && "bg-[var(--color-border)]",
           )}

@@ -6,10 +6,7 @@ import { AppTopbar } from "@/components/app-shell/app-topbar";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type RepoUiStatus } from "@/components/dashboard/status-badge";
 import { requireUser } from "@/lib/auth";
-import {
-  claimOrphanInstallsForUser,
-  listReposByUser,
-} from "@/lib/db/repository";
+import { claimOrphanInstallsForUser, listReposByUser } from "@/lib/db/repository";
 import { type Job } from "@/lib/db/schema";
 import { formatCost, shortSha, timeAgo } from "@/lib/format";
 
@@ -43,8 +40,8 @@ export default async function ReposPage() {
                 Repos
               </h1>
               <p className="mt-1.5 text-sm text-[var(--color-muted)]">
-                Repositories connected through the gendocs GitHub App. Status, last PR
-                and last sync update as worker runs complete.
+                Repositories connected through the gendocs GitHub App. Status, last PR and last sync
+                update as worker runs complete.
               </p>
             </div>
             <Button asChild variant="light" size="md" className="self-start sm:self-auto">
@@ -129,7 +126,7 @@ export default async function ReposPage() {
               {/* Desktop: table */}
               <div className="hidden overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] md:block">
                 <table className="w-full text-left">
-                  <thead className="border-b border-[var(--color-border)] bg-[var(--color-background)]/40">
+                  <thead className="bg-[var(--color-background)]/40 border-b border-[var(--color-border)]">
                     <tr className="text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
                       <th className="w-[34%] px-4 py-3 font-medium">Repository</th>
                       <th className="w-[16%] px-4 py-3 font-medium">Status</th>
@@ -146,7 +143,7 @@ export default async function ReposPage() {
                       return (
                         <tr
                           key={repo.id}
-                          className="group transition-colors hover:bg-[var(--color-surface-elevated)]/60"
+                          className="hover:bg-[var(--color-surface-elevated)]/60 group transition-colors"
                         >
                           <td className="px-4 py-3">
                             <Link
@@ -209,13 +206,13 @@ export default async function ReposPage() {
 
 function EmptyState({ installUrl }: { installUrl: string }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)]/40 px-6 py-16 text-center">
+    <div className="bg-[var(--color-surface)]/40 flex flex-col items-center gap-4 rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] px-6 py-16 text-center">
       <h2 className="text-base font-semibold text-[var(--color-foreground)]">
         No repos connected yet
       </h2>
       <p className="max-w-md text-sm text-[var(--color-muted)]">
-        Install the gendocs GitHub App on a repository to get started. Once installed,
-        we&apos;ll generate the first batch of docs and open a PR.
+        Install the gendocs GitHub App on a repository to get started. Once installed, we&apos;ll
+        generate the first batch of docs and open a PR.
       </p>
       <Button asChild variant="light" size="md">
         <a href={installUrl}>

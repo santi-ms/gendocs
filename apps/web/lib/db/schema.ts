@@ -290,15 +290,10 @@ export const redemptionAttempts = pgTable(
     /** Truncated/normalized code text the user submitted. */
     codeAttempted: text("code_attempted").notNull(),
     succeeded: boolean("succeeded").notNull(),
-    attemptedAt: timestamp("attempted_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    attemptedAt: timestamp("attempted_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
-    userTimeIdx: index("redemption_attempts_user_time_idx").on(
-      t.userId,
-      t.attemptedAt,
-    ),
+    userTimeIdx: index("redemption_attempts_user_time_idx").on(t.userId, t.attemptedAt),
   }),
 );
 

@@ -268,9 +268,7 @@ function longestCommonDirPrefix(files: string[]): string {
 
 /** Drop globs whose prefix is already covered by another glob in the list. */
 function collapseDescendantGlobs(globs: string[]): string[] {
-  const prefixes = globs
-    .filter((g) => g.endsWith("/**"))
-    .map((g) => g.slice(0, -3));
+  const prefixes = globs.filter((g) => g.endsWith("/**")).map((g) => g.slice(0, -3));
   return globs.filter((g) => {
     if (!g.endsWith("/**")) return true;
     const own = g.slice(0, -3);

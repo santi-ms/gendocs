@@ -69,7 +69,7 @@ function Indicator({ status }: { status: JobStepInfo["status"] }) {
   }
   if (status === "failed") {
     return (
-      <span className="absolute left-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-[var(--color-danger)]/15 ring-4 ring-[var(--color-background)]">
+      <span className="bg-[var(--color-danger)]/15 absolute left-1.5 z-10 flex size-5 items-center justify-center rounded-full ring-4 ring-[var(--color-background)]">
         <X className="size-3 text-[var(--color-danger)]" />
       </span>
     );

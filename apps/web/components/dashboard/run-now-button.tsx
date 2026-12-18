@@ -64,9 +64,7 @@ export function RunNowButton({ repoFullName, alreadyRunning }: Props) {
           </>
         )}
       </Button>
-      {error && (
-        <span className="text-[11px] text-[var(--color-danger)]">{error}</span>
-      )}
+      {error && <span className="text-[11px] text-[var(--color-danger)]">{error}</span>}
     </div>
   );
 }

@@ -25,7 +25,7 @@ export function LlmActivityTable({ calls }: { calls: LlmCall[] }) {
       <div className="overflow-x-auto">
         <table className="w-full text-left">
           <thead>
-            <tr className="border-b border-[var(--color-border)] bg-[var(--color-background)]/30 text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
+            <tr className="bg-[var(--color-background)]/30 border-b border-[var(--color-border)] text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
               <th className="px-4 py-2.5 font-medium">Doc path</th>
               <th className="px-4 py-2.5 font-medium">Model</th>
               <th className="px-4 py-2.5 text-right font-medium">Tokens (in/out)</th>
@@ -35,7 +35,10 @@ export function LlmActivityTable({ calls }: { calls: LlmCall[] }) {
           </thead>
           <tbody className="divide-y divide-[var(--color-border)] font-mono text-xs text-[var(--color-muted)]">
             {calls.map((c) => (
-              <tr key={c.docPath} className="transition-colors hover:bg-[var(--color-surface-elevated)]/50">
+              <tr
+                key={c.docPath}
+                className="hover:bg-[var(--color-surface-elevated)]/50 transition-colors"
+              >
                 <td className="px-4 py-3 text-[var(--color-foreground)]">{c.docPath}</td>
                 <td className="px-4 py-3">{c.model}</td>
                 <td className="px-4 py-3 text-right">

@@ -66,7 +66,12 @@ export function RedeemCodeForm() {
           mono
           className="flex-1"
         />
-        <Button type="submit" disabled={isPending || code.trim().length === 0} variant="primary" size="md">
+        <Button
+          type="submit"
+          disabled={isPending || code.trim().length === 0}
+          variant="primary"
+          size="md"
+        >
           {isPending ? "Redeeming…" : "Redeem"}
         </Button>
       </div>

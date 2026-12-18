@@ -6,10 +6,7 @@ import {
   fetchGitHubUser,
   fetchUserInstallationIds,
 } from "@/lib/auth/github-oauth";
-import {
-  readAndClearOAuthNonceCookie,
-  startSessionForUser,
-} from "@/lib/auth/session";
+import { readAndClearOAuthNonceCookie, startSessionForUser } from "@/lib/auth/session";
 import { verifyState } from "@/lib/auth/state";
 import { getAppUrl, getCallbackUrl } from "@/lib/auth/urls";
 import {
@@ -107,7 +104,5 @@ export async function GET(req: Request) {
 }
 
 function errorRedirect(reason: string): NextResponse {
-  return NextResponse.redirect(
-    `${getAppUrl()}/sign-in?error=${encodeURIComponent(reason)}`,
-  );
+  return NextResponse.redirect(`${getAppUrl()}/sign-in?error=${encodeURIComponent(reason)}`);
 }

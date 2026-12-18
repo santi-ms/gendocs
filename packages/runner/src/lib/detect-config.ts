@@ -65,7 +65,9 @@ async function inferIncludes(repoPath: string): Promise<string[]> {
   return [...includes].sort();
 }
 
-async function safeReadDir(p: string): Promise<{ name: string; isDirectory(): boolean; isFile(): boolean }[]> {
+async function safeReadDir(
+  p: string,
+): Promise<{ name: string; isDirectory(): boolean; isFile(): boolean }[]> {
   try {
     return await fs.readdir(p, { withFileTypes: true });
   } catch {

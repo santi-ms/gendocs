@@ -33,7 +33,10 @@ export async function runWrite(args: {
 
     await fs.mkdir(path.dirname(abs), { recursive: true });
     await fs.writeFile(abs, change.after, "utf8");
-    logger.progress("writing", `${change.kind === "create" ? "created" : "updated"} ${change.docPath}`);
+    logger.progress(
+      "writing",
+      `${change.kind === "create" ? "created" : "updated"} ${change.docPath}`,
+    );
   }
 
   logger.done("writing", "Patch applied");

@@ -27,9 +27,7 @@ export async function commandConfigValidate(
   try {
     const { config, inferred } = await loadConfig(baseDir);
     if (inferred) {
-      process.stdout.write(
-        pc.yellow(`⚠ No ${CONFIG_FILENAME} found — using inferred config.\n`),
-      );
+      process.stdout.write(pc.yellow(`⚠ No ${CONFIG_FILENAME} found — using inferred config.\n`));
     } else {
       process.stdout.write(pc.green(`✓ ${CONFIG_FILENAME} is valid.\n`));
     }

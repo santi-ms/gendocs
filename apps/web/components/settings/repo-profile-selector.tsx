@@ -85,9 +85,7 @@ export function RepoProfileSelector({
             >
               {DOC_PROFILE_LABELS[p].label}
               {!allowed && (
-                <span className="ml-1 text-[9px] uppercase tracking-wider opacity-70">
-                  Pro
-                </span>
+                <span className="ml-1 text-[9px] uppercase tracking-wider opacity-70">Pro</span>
               )}
             </button>
           );

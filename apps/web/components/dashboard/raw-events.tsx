@@ -13,7 +13,7 @@ export function RawEvents({ events, traceId }: { events: string[]; traceId?: str
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between bg-[var(--color-surface-elevated)] px-4 py-2.5 text-left transition-colors hover:bg-[var(--color-surface-elevated)]/80"
+        className="hover:bg-[var(--color-surface-elevated)]/80 flex w-full items-center justify-between bg-[var(--color-surface-elevated)] px-4 py-2.5 text-left transition-colors"
       >
         <span className="flex items-center gap-2">
           <ChevronRight
@@ -27,9 +27,7 @@ export function RawEvents({ events, traceId }: { events: string[]; traceId?: str
           </span>
         </span>
         {traceId && (
-          <span className="font-mono text-[10px] text-[var(--color-muted)]">
-            Trace: {traceId}
-          </span>
+          <span className="font-mono text-[10px] text-[var(--color-muted)]">Trace: {traceId}</span>
         )}
       </button>
       {open && (

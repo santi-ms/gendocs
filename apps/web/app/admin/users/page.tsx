@@ -19,7 +19,7 @@ export default async function AdminUsersPage() {
 
       <section className="overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)]">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-[var(--color-border)] bg-[var(--color-background)]/40">
+          <thead className="bg-[var(--color-background)]/40 border-b border-[var(--color-border)]">
             <tr className="text-[11px] uppercase tracking-wider text-[var(--color-muted)]">
               <th className="px-4 py-3 font-medium">Login</th>
               <th className="px-4 py-3 font-medium">Plan</th>
@@ -43,12 +43,8 @@ export default async function AdminUsersPage() {
                 </td>
                 <td className="px-4 py-3 text-[var(--color-muted)]">{u.plan}</td>
                 <td className="px-4 py-3 text-[var(--color-muted)]">{timeAgo(u.createdAt)}</td>
-                <td className="px-4 py-3 text-[var(--color-muted)]">
-                  {timeAgo(u.lastSeenAt)}
-                </td>
-                <td className="px-4 py-3 text-[var(--color-muted)]">
-                  {u.isAdmin ? "✓" : "—"}
-                </td>
+                <td className="px-4 py-3 text-[var(--color-muted)]">{timeAgo(u.lastSeenAt)}</td>
+                <td className="px-4 py-3 text-[var(--color-muted)]">{u.isAdmin ? "✓" : "—"}</td>
               </tr>
             ))}
           </tbody>

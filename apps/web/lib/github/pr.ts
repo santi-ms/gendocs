@@ -170,10 +170,6 @@ async function ensureMarkdownlintConfig(repoPath: string): Promise<boolean> {
     // File doesn't exist — write it.
   }
   await fs.mkdir(path.dirname(abs), { recursive: true });
-  await fs.writeFile(
-    abs,
-    JSON.stringify(DEFAULT_MARKDOWNLINT_CONFIG, null, 2) + "\n",
-    "utf8",
-  );
+  await fs.writeFile(abs, JSON.stringify(DEFAULT_MARKDOWNLINT_CONFIG, null, 2) + "\n", "utf8");
   return true;
 }

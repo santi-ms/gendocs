@@ -66,10 +66,7 @@ export async function POST(req: Request) {
   const limits = PLAN_LIMITS[auth.user.plan];
   for (const c of choices) {
     if (c.docProfile && !limits.allowedProfiles.includes(c.docProfile)) {
-      return NextResponse.json(
-        { error: `${c.docProfile} requires a paid plan` },
-        { status: 403 },
-      );
+      return NextResponse.json({ error: `${c.docProfile} requires a paid plan` }, { status: 403 });
     }
   }
 
@@ -96,10 +93,7 @@ function parseBody(input: unknown): RepoChoice[] | string {
     if (typeof repoId !== "number" || !Number.isInteger(repoId) || repoId <= 0) {
       return "repoId must be a positive integer";
     }
-    if (
-      typeof language !== "string" ||
-      !(repoLanguages as readonly string[]).includes(language)
-    ) {
+    if (typeof language !== "string" || !(repoLanguages as readonly string[]).includes(language)) {
       return `language must be one of: ${repoLanguages.join(", ")}`;
     }
     let parsedProfile: DocProfile | undefined;

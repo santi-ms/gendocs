@@ -49,9 +49,7 @@ export default async function OnboardingPage({ searchParams }: PageProps) {
   // `not-found` means the install webhook hasn't landed yet — the form's
   // polling path handles it.
   const installation = access.kind === "ok" ? access.installation : null;
-  const repos = installation
-    ? await listReposByInstallation(installation.id)
-    : [];
+  const repos = installation ? await listReposByInstallation(installation.id) : [];
 
   return (
     <div className="w-full max-w-2xl">
@@ -87,11 +85,7 @@ export default async function OnboardingPage({ searchParams }: PageProps) {
             }))}
           />
         ) : (
-          <OnboardingForm
-            ready={false}
-            installationId={installationId}
-            userPlan={user.plan}
-          />
+          <OnboardingForm ready={false} installationId={installationId} userPlan={user.plan} />
         )}
       </div>
     </div>
@@ -139,9 +133,8 @@ function ForbiddenCard() {
             This install belongs to someone else
           </h1>
           <p className="mx-auto mt-2 max-w-xs text-sm text-[var(--color-muted)]">
-            The GitHub App installation you opened is owned by a different
-            Gendocs account. Sign in with the GitHub user that installed it,
-            or install the App on your own account.
+            The GitHub App installation you opened is owned by a different Gendocs account. Sign in
+            with the GitHub user that installed it, or install the App on your own account.
           </p>
         </div>
       </div>

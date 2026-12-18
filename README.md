@@ -40,16 +40,16 @@ El diseño de los contratos de datos está en [`spec/phase-0.md`](spec/phase-0.m
 
 ## Stack
 
-| Capa          | Tecnología                                                            |
-| ------------- | --------------------------------------------------------------------- |
-| Monorepo      | pnpm workspaces + Turborepo, TypeScript estricto                      |
+| Capa          | Tecnología                                                              |
+| ------------- | ----------------------------------------------------------------------- |
+| Monorepo      | pnpm workspaces + Turborepo, TypeScript estricto                        |
 | Web           | Next.js 15 (App Router), React 19, Tailwind CSS 4, Motion, lucide-react |
-| Base de datos | PostgreSQL (Supabase) con Drizzle ORM                                 |
-| Jobs          | Inngest                                                               |
-| GitHub        | GitHub App con Octokit (webhooks, OAuth, PRs)                         |
-| LLM           | Anthropic Claude (`@anthropic-ai/sdk`)                                |
-| CLI           | cac + picocolors                                                      |
-| Deploy        | Railway (Nixpacks, Node 22) y GitHub Actions para migraciones         |
+| Base de datos | PostgreSQL (Supabase) con Drizzle ORM                                   |
+| Jobs          | Inngest                                                                 |
+| GitHub        | GitHub App con Octokit (webhooks, OAuth, PRs)                           |
+| LLM           | Anthropic Claude (`@anthropic-ai/sdk`)                                  |
+| CLI           | cac + picocolors                                                        |
+| Deploy        | Railway (Nixpacks, Node 22) y GitHub Actions para migraciones           |
 
 ## Estructura
 
@@ -104,14 +104,14 @@ variables están documentadas en [`apps/web/.env.example`](apps/web/.env.example
 
 ## Scripts
 
-| Comando             | Qué hace                                       |
-| ------------------- | ---------------------------------------------- |
-| `pnpm dev`          | Levanta todos los paquetes en modo desarrollo  |
-| `pnpm build`        | Build de producción con Turborepo              |
-| `pnpm typecheck`    | Chequeo de tipos en todo el monorepo           |
-| `pnpm lint`         | Lint de la app web                             |
-| `pnpm format`       | Formatea con Prettier                          |
-| `pnpm format:check` | Verifica el formato sin modificar archivos     |
+| Comando             | Qué hace                                      |
+| ------------------- | --------------------------------------------- |
+| `pnpm dev`          | Levanta todos los paquetes en modo desarrollo |
+| `pnpm build`        | Build de producción con Turborepo             |
+| `pnpm typecheck`    | Chequeo de tipos en todo el monorepo          |
+| `pnpm lint`         | Lint de la app web                            |
+| `pnpm format`       | Formatea con Prettier                         |
+| `pnpm format:check` | Verifica el formato sin modificar archivos    |
 
 ## Deploy
 

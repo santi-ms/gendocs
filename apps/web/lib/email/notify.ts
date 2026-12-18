@@ -64,7 +64,10 @@ export async function sendEmail(args: SendArgs): Promise<boolean> {
 }
 
 function stripHtml(html: string): string {
-  return html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  return html
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /* ---------- Templates ---------- */

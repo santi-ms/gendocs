@@ -81,7 +81,5 @@ export async function writeConfig(repoPath: string, config: GendocsConfig): Prom
 }
 
 function formatZodError(err: z.ZodError): string {
-  return err.errors
-    .map((e) => `  • ${e.path.join(".") || "(root)"}: ${e.message}`)
-    .join("\n");
+  return err.errors.map((e) => `  • ${e.path.join(".") || "(root)"}: ${e.message}`).join("\n");
 }

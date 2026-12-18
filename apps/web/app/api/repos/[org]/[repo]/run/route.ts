@@ -22,10 +22,7 @@ import { getRepoForTrigger } from "@/lib/db/repository";
  *
  * Refuses to enqueue if a run is already queued/running for the repo.
  */
-export async function POST(
-  req: Request,
-  ctx: { params: Promise<{ org: string; repo: string }> },
-) {
+export async function POST(req: Request, ctx: { params: Promise<{ org: string; repo: string }> }) {
   const csrf = assertSameOrigin(req);
   if (csrf) return csrf;
   const auth = await requireUserOr401();
@@ -65,28 +62,25 @@ export async function POST(
   let toSha: string;
   try {
     const octokit = await getInstallationOctokit(data.installation.githubInstallationId);
-    const branchRes = await octokit.request(
-      "GET /repos/{owner}/{repo}/branches/{branch}",
-      { owner: org, repo, branch: data.repo.defaultBranch },
-    );
+    const branchRes = await octokit.request("GET /repos/{owner}/{repo}/branches/{branch}", {
+      owner: org,
+      repo,
+      branch: data.repo.defaultBranch,
+    });
     toSha = branchRes.data.commit.sha;
   } catch (err) {
     console.error("[run] failed to resolve default-branch HEAD", err);
-    return NextResponse.json(
-      { error: "Could not resolve default branch HEAD" },
-      { status: 502 },
-    );
+    return NextResponse.json({ error: "Could not resolve default branch HEAD" }, { status: 502 });
   }
 
   // Find the most recent succeeded job to anchor the diff. Skipped /
   // failed runs don't move the watermark. The user can request a full
   // rebuild explicitly via `fullRebuild=true` in the body.
-  const fromSha =
-    forceFullRebuild
-      ? ""
-      : data.latestJob && data.latestJob.status === "succeeded"
-        ? data.latestJob.toSha ?? ""
-        : "";
+  const fromSha = forceFullRebuild
+    ? ""
+    : data.latestJob && data.latestJob.status === "succeeded"
+      ? (data.latestJob.toSha ?? "")
+      : "";
 
   await inngest.send({
     name: "github/repo-changed",

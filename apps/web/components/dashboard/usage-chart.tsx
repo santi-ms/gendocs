@@ -101,12 +101,7 @@ export function UsageChart({
 
       {/* Last-point dot */}
       {points.length > 0 && (
-        <circle
-          cx={points.at(-1)![0]}
-          cy={points.at(-1)![1]}
-          r="3.5"
-          fill="var(--color-accent)"
-        />
+        <circle cx={points.at(-1)![0]} cy={points.at(-1)![1]} r="3.5" fill="var(--color-accent)" />
       )}
     </svg>
   );

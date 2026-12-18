@@ -81,17 +81,11 @@ export const DOC_PROFILE_LABELS: Record<DocProfile, { label: string; hint: strin
  * pushes the total above 100% (Claude.ai-style soft cap). The next job will
  * be refused until the period rolls over.
  */
-export function isOverCapacity(args: {
-  costUsdAccumulated: number;
-  capacityUsd: number;
-}): boolean {
+export function isOverCapacity(args: { costUsdAccumulated: number; capacityUsd: number }): boolean {
   return args.costUsdAccumulated >= args.capacityUsd;
 }
 
-export function capacityPct(args: {
-  costUsdAccumulated: number;
-  capacityUsd: number;
-}): number {
+export function capacityPct(args: { costUsdAccumulated: number; capacityUsd: number }): number {
   if (args.capacityUsd <= 0) return 100;
   const pct = (args.costUsdAccumulated / args.capacityUsd) * 100;
   return Math.max(0, Math.min(100, pct));

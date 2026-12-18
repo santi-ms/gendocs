@@ -17,7 +17,7 @@ export function AppTopbar({ crumbs }: { crumbs: Crumb[] }) {
   const { setOpen } = useSidebarToggle();
 
   return (
-    <header className="fixed left-0 top-0 z-30 flex h-12 w-full items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-background)]/85 px-4 backdrop-blur-md md:left-[240px] md:w-[calc(100%-240px)] md:px-6">
+    <header className="bg-[var(--color-background)]/85 fixed left-0 top-0 z-30 flex h-12 w-full items-center justify-between gap-3 border-b border-[var(--color-border)] px-4 backdrop-blur-md md:left-[240px] md:w-[calc(100%-240px)] md:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"

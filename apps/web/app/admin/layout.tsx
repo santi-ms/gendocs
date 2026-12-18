@@ -6,11 +6,7 @@ import { requireAdminUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   // Auth + admin gate. Non-admins see Next's 404 page.
   await requireAdminUser();
 

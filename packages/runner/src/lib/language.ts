@@ -39,11 +39,30 @@ const MAP: Record<string, string> = {
 };
 
 const BINARY = new Set([
-  ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg",
-  ".woff", ".woff2", ".ttf", ".otf", ".eot",
-  ".mp3", ".mp4", ".wav", ".webm",
-  ".zip", ".tar", ".gz", ".7z",
-  ".pdf", ".bin", ".exe", ".dll",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".ico",
+  ".svg",
+  ".woff",
+  ".woff2",
+  ".ttf",
+  ".otf",
+  ".eot",
+  ".mp3",
+  ".mp4",
+  ".wav",
+  ".webm",
+  ".zip",
+  ".tar",
+  ".gz",
+  ".7z",
+  ".pdf",
+  ".bin",
+  ".exe",
+  ".dll",
 ]);
 
 export function languageFromExt(ext: string): string {

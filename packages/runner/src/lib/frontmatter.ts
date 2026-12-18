@@ -20,5 +20,8 @@ export function parseFrontmatter(raw: string): {
  * Re-serialize a Markdown file with the given frontmatter and body.
  */
 export function stringifyFrontmatter(data: DocFrontmatter, body: string): string {
-  return matter.stringify(body.startsWith("\n") ? body : "\n" + body, data as unknown as Record<string, unknown>);
+  return matter.stringify(
+    body.startsWith("\n") ? body : "\n" + body,
+    data as unknown as Record<string, unknown>,
+  );
 }
