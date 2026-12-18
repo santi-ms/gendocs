@@ -1,6 +1,7 @@
 {
   "name": "gendocs",
   "version": "0.0.0",
+  "description": "Documentación técnica que se actualiza sola: GitHub App + CLI que generan y mantienen /docs con Claude.",
   "private": true,
   "packageManager": "pnpm@10.33.2",
   "scripts": {
